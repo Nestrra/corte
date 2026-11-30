@@ -20,6 +20,8 @@ model User {
   passwordHash       String                 @map("password_hash")
   timezone           String                 @default("America/Bogota") @db.VarChar(64)
   mustChangePassword Boolean                @default(false) @map("must_change_password")
+  /// Spec 007 research.md R3: when the initial tags were created (lazily, once).
+  tagsSeededAt       DateTime?              @map("tags_seeded_at") @db.Timestamptz(6)
   createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   refreshTokens      RefreshToken[]
@@ -28,6 +30,8 @@ model User {
   devices            Device[]
   notifications      Notification[]
   dispatches         NotificationDispatch[]
+  tags               Tag[]
+  movements          Movement[]
 
   @@map("users")
 }
@@ -145,6 +149,8 @@ model Statement {
   updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   card         Card          @relation(fields: [cardId], references: [id], onDelete: Cascade)
   installments Installment[]
+  /// Spec 007: the expense created when it was paid with deductFromBalance (at most one).
+  movement     Movement?
 
   @@unique([cardId, cutoffDate])
   @@map("statements")
@@ -205,6 +211,8 @@ model RecurringOccurrence {
   createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   recurringPayment   RecurringPayment @relation(fields: [recurringPaymentId], references: [id], onDelete: Cascade)
+  /// Spec 007: the expense created when it was paid with deductFromBalance (at most one).
+  movement           Movement?
 
   @@unique([recurringPaymentId, period])
   @@index([recurringPaymentId, dueDate])
@@ -299,4 +307,68 @@ model PushTicket {
 
   @@index([createdAt])
   @@map("push_tickets")
+}
+
+/// Spec 007 (data-model.md): a movement is income or an expense of the user's own money.
+enum MovementType {
+  income
+  expense
+
+  @@map("movement_type")
+}
+
+/// Spec 007 (data-model.md → Tag.system_key): tags that cannot be renamed or deleted.
+enum TagSystemKey {
+  adjustment
+  cards
+  recurring
+
+  @@map("tag_system_key")
+}
+
+/// A tag of one movement type (spec 007, data-model.md → Tag). Names are unique per user and type
+/// by `name_key` (research.md R4). CHECKs added by hand in the migration.
+model Tag {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  type      MovementType
+  name      String        @db.VarChar(20)
+  /// tagNameKey(name) from @corte/domain.
+  nameKey   String        @map("name_key") @db.VarChar(20)
+  /// Not null: a system tag (research.md R3).
+  systemKey TagSystemKey? @map("system_key")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movements Movement[]
+
+  @@unique([userId, type, nameKey])
+  @@unique([userId, type, systemKey])
+  @@map("tags")
+}
+
+/// An income or expense (spec 007, data-model.md → Movement). The balance is derived (R1); an
+/// optional origin links the expense created by paying a statement or an occurrence (R6).
+model Movement {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                String               @map("user_id") @db.Uuid
+  type                  MovementType
+  /// Integer pesos (COP), > 0.
+  amount                BigInt
+  concept               String               @db.VarChar(60)
+  /// Business date in the user's time zone; never after today.
+  date                  DateTime             @db.Date
+  tagId                 String               @map("tag_id") @db.Uuid
+  statementId           String?              @unique @map("statement_id") @db.Uuid
+  recurringOccurrenceId String?              @unique @map("recurring_occurrence_id") @db.Uuid
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                  User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tag                   Tag                  @relation(fields: [tagId], references: [id], onDelete: Restrict)
+  statement             Statement?           @relation(fields: [statementId], references: [id], onDelete: NoAction)
+  recurringOccurrence   RecurringOccurrence? @relation(fields: [recurringOccurrenceId], references: [id], onDelete: NoAction)
+
+  @@index([userId, date(sort: Desc), createdAt(sort: Desc)])
+  @@index([tagId])
+  @@map("movements")
 }

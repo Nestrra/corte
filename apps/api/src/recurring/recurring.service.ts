@@ -22,6 +22,7 @@ import { AppErrors } from '../common/errors';
 import { fromDbDate, toDbDate } from '../common/iso-date';
 import { isUuid } from '../common/uuid';
 import { LedgerService, type Db } from '../ledger/ledger.service';
+import { MovementsService } from '../movements/movements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   toPublicOccurrence,
@@ -52,6 +53,7 @@ export class RecurringService {
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly movements: MovementsService,
   ) {}
 
   /** "Mis pagos": not deleted, active first, then by name (data-model.md → RecurringPaymentView). */
@@ -270,15 +272,27 @@ export class RecurringService {
       const occurrence = await this.lockOwnedOccurrence(tx, userId, id);
       const today = await this.ledger.todayFor(userId, tx);
       if (occurrence.paidAt !== null) return toPublicOccurrence(occurrence, today);
+      const paidAmount =
+        input.amount === undefined ? occurrence.expectedAmount : toBigIntAmount(input.amount);
       const saved = await tx.recurringOccurrence.update({
         where: { id: occurrence.id },
-        data: {
-          paidAt: toDbDate(today),
-          paidAmount:
-            input.amount === undefined ? occurrence.expectedAmount : toBigIntAmount(input.amount),
-        },
+        data: { paidAt: toDbDate(today), paidAmount },
         include: { recurringPayment: true },
       });
+      // Spec 007 FR-016 (research.md R6): the expense, in this same transaction.
+      if (input.deductFromBalance) {
+        await this.movements.createFromPayment(
+          tx,
+          userId,
+          { recurringOccurrenceId: occurrence.id },
+          {
+            concept: occurrence.recurringPayment.name,
+            amount: paidAmount,
+            date: today,
+            systemKey: 'recurring',
+          },
+        );
+      }
       return toPublicOccurrence(saved, today);
     });
   }
@@ -295,6 +309,8 @@ export class RecurringService {
         data: { paidAt: null, paidAmount: null },
         include: { recurringPayment: true },
       });
+      // Spec 007 FR-018: the expense the payment created goes with it.
+      await this.movements.deleteForOrigin(tx, { recurringOccurrenceId: occurrence.id });
       return toPublicOccurrence(saved, today);
     });
   }

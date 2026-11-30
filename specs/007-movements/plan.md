@@ -103,7 +103,7 @@ una mutación y dos lecturas con índice. `GET /movements` hace un número fijo 
 | --- | --- | --- |
 | I. Dominio puro | Saldo, totales del mes sin ajustes, agrupación por día y sus textos, montos con signo, clave de nombre, límites de mes y fecha válida en `packages/domain/src/movements.ts`, sin reloj ni I/O ("hoy" entra como parámetro). El API solo suma en SQL y pasa las sumas al dominio; la app agrupa con la misma función. | ✅ |
 | II. Pruebas primero | Pruebas del dominio con el criterio de la spec y los bordes antes de implementar. E2e de cada endpoint nuevo y ampliado contra PostgreSQL real, incluidas idempotencia y carreras del pago. | ✅ |
-| III. Aislamiento | `movements` y `tags` llevan `user_id` del token; toda consulta filtra por él; ids ajenos → 404; una etiqueta ajena en un movimiento → 422; el `id` de reintento de otro usuario → 404; los pagos ya validan la propiedad del extracto y la ocurrencia. `movements-isolation.e2e-spec.ts` con dos usuarios. | ✅ |
+| III. Aislamiento | `movements` y `tags` llevan `user_id` del token; toda consulta filtra por él; ids ajenos → 404; una etiqueta ajena en un movimiento → 400 VALIDATION_ERROR; el `id` de reintento de otro usuario → 404; los pagos ya validan la propiedad del extracto y la ocurrencia. `movements-isolation.e2e-spec.ts` con dos usuarios. | ✅ |
 | IV. Dinero y fechas | Montos `BIGINT` con CHECK > 0; fechas `DATE` en la zona del usuario; sin flotantes; no hay intereses nuevos. | ✅ |
 | V. Seguridad | Rutas con el guard global y la contraseña temporal; sin secretos nuevos. | ✅ |
 | VI. Simplicidad | Solo lo de la spec: sin saldo guardado, sin tabla de idempotencia, sin paginación, sin dependencias nuevas; color, orden y fusión de etiquetas, búsqueda y programados quedan en v2. | ✅ |

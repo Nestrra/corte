@@ -70,7 +70,7 @@ curl -s "$API/movements?month=2026-11" -H "$AUTH"   # 4 movimientos, mismos tota
 
 - Con `&tagId=<Transporte>` solo llega "Gasolina" y los `totals` no cambian.
 - `PATCH /tags/<Mercado>` → 409 `TAG_IN_USE`.
-- Un movimiento con fecha de mañana → 422 `date` `FUTURE`.
+- Un movimiento con fecha de mañana → 400 `date` `FUTURE`.
 
 ## B3. Pagos que descuentan (historia 6; FR-016 – FR-018, SC-003)
 

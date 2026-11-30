@@ -157,6 +157,6 @@ Decisiones técnicas tomadas para el plan. No quedan `NEEDS CLARIFICATION`.
 ## R12. Fecha futura y "hoy"
 
 - **Decision**: la fecha se valida en el servicio contra `ledger.todayFor(userId)` (zona del
-  usuario); posterior a hoy → 422 `VALIDATION_ERROR` con `{ field: 'date', code: 'FUTURE' }`. La
+  usuario); posterior a hoy → 400 `VALIDATION_ERROR` (convención de las specs anteriores) con `{ field: 'date', code: 'FUTURE' }`. La
   app limita el selector de fecha a hoy con el `today` de `/summary`.
 - **Rationale**: "hoy" es el del servidor (spec 002), no el del teléfono.

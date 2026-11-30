@@ -34,7 +34,7 @@ America/Bogota).
 
 ## Phase 1: Setup
 
-- [ ] T001 Agregar los códigos `TAG_IN_USE`, `TAG_SYSTEM`, `TAG_NAME_TAKEN` y `MOVEMENT_HAS_ORIGIN` (409) y los códigos de campo `FUTURE` y `TYPE_MISMATCH` a `apps/api/src/common/errors.ts` (con sus fábricas en `AppErrors`) y sus textos en español en el mapa de errores de la app (`apps/mobile/src/api/`), según contracts/screens.md
+- [X] T001 Agregar los códigos `TAG_IN_USE`, `TAG_SYSTEM`, `TAG_NAME_TAKEN` y `MOVEMENT_HAS_ORIGIN` (409) a `apps/api/src/common/errors.ts` (con sus fábricas en `AppErrors`); los códigos de campo `FUTURE`, `TYPE_MISMATCH` y `NOT_FOUND` van en `errors[]` de VALIDATION_ERROR (400)
 - [ ] T002 [P] Agregar los tokens `balanceGradient`, `amountLarge` y `amountCompact` a `apps/mobile/src/theme/` según docs/design-system.md
 
 ---
@@ -43,18 +43,18 @@ America/Bogota).
 
 **Dominio (pruebas primero, R1, R2, R4, R10, R12)**
 
-- [ ] T003 Escribir `packages/domain/src/movements.test.ts`: `balanceOf` y `monthTotalsOf` con el criterio de la spec (ajuste +2.000.000, salario 3.500.000, gasolina 80.000, mercado 250.000 → saldo 5.170.000; 3.500.000 / 330.000 / +3.170.000), ajuste de resta, saldo negativo, mes sin movimientos; `groupMovementsByDay` (orden por fecha desc y `createdAt` desc, "Hoy · 29 nov", "Ayer · 28 nov", "27 nov", cambio de mes y de año); `formatSignedCop` ("+$3.500.000", "−$250.000" con U+2212, "$0"); `tagNameKey("  Mascótas ") === "mascotas"` y `tagNameKey("Comida   rápida") === "comida rapida"` (espacios internos repetidos se reducen a uno); `movementMonthBounds` (sin movimientos → mes actual en ambos); `validateMovementDate` (hoy ok, mañana rechazada)
-- [ ] T004 Implementar `packages/domain/src/movements.ts` (funciones de data-model.md → "Dominio") y exportarlo en `packages/domain/src/index.ts`; `pnpm --filter @corte/domain test:cov` ≥ 95%
+- [X] T003 Escribir `packages/domain/src/movements.test.ts`: `balanceOf` y `monthTotalsOf` con el criterio de la spec (ajuste +2.000.000, salario 3.500.000, gasolina 80.000, mercado 250.000 → saldo 5.170.000; 3.500.000 / 330.000 / +3.170.000), ajuste de resta, saldo negativo, mes sin movimientos; `groupMovementsByDay` (orden por fecha desc y `createdAt` desc, "Hoy · 29 nov", "Ayer · 28 nov", "27 nov", cambio de mes y de año); `formatSignedCop` ("+$3.500.000", "−$250.000" con U+2212, "$0"); `tagNameKey("  Mascótas ") === "mascotas"` y `tagNameKey("Comida   rápida") === "comida rapida"` (espacios internos repetidos se reducen a uno); `movementMonthBounds` (sin movimientos → mes actual en ambos); `validateMovementDate` (hoy ok, mañana rechazada)
+- [X] T004 Implementar `packages/domain/src/movements.ts` (funciones de data-model.md → "Dominio") y exportarlo en `packages/domain/src/index.ts`; `pnpm --filter @corte/domain test:cov` ≥ 95%
 
 **Base de datos**
 
-- [ ] T005 Agregar a `apps/api/prisma/schema.prisma` los enums `MovementType` y `TagSystemKey`, los modelos `Tag` y `Movement` y `User.tagsSeededAt`, con las relaciones inversas en `Statement` y `RecurringOccurrence`: data-model.md → Tag.id, Tag.user_id, Tag.type, Tag.name, Tag.name_key, Tag.system_key; Movement.id, Movement.user_id, Movement.type, Movement.amount, Movement.concept, Movement.date, Movement.tag_id, Movement.statement_id, Movement.recurring_occurrence_id, Movement.created_at; users.tags_seeded_at
-- [ ] T006 Crear la migración `apps/api/prisma/migrations/<ts>_movements/migration.sql` y agregar a mano los CHECK de data-model.md → Tag.name (largo), Tag.system_key (tipos permitidos), Movement.amount (rango), Movement.concept (largo) y `num_nonnulls(statement_id, recurring_occurrence_id) <= 1`; `UNIQUE` de Tag (`user_id, type, name_key` y `user_id, type, system_key`) y de Movement.statement_id y Movement.recurring_occurrence_id; FKs (Movement.tag_id `RESTRICT`, orígenes `NO ACTION`); índices `(user_id, date DESC, created_at DESC)` y `(tag_id)`
+- [X] T005 Agregar a `apps/api/prisma/schema.prisma` los enums `MovementType` y `TagSystemKey`, los modelos `Tag` y `Movement` y `User.tagsSeededAt`, con las relaciones inversas en `Statement` y `RecurringOccurrence`: data-model.md → Tag.id, Tag.user_id, Tag.type, Tag.name, Tag.name_key, Tag.system_key; Movement.id, Movement.user_id, Movement.type, Movement.amount, Movement.concept, Movement.date, Movement.tag_id, Movement.statement_id, Movement.recurring_occurrence_id, Movement.created_at; users.tags_seeded_at
+- [X] T006 Crear la migración `apps/api/prisma/migrations/<ts>_movements/migration.sql` y agregar a mano los CHECK de data-model.md → Tag.name (largo), Tag.system_key (tipos permitidos), Movement.amount (rango), Movement.concept (largo) y `num_nonnulls(statement_id, recurring_occurrence_id) <= 1`; `UNIQUE` de Tag (`user_id, type, name_key` y `user_id, type, system_key`) y de Movement.statement_id y Movement.recurring_occurrence_id; FKs (Movement.tag_id `RESTRICT`, orígenes `NO ACTION`); índices `(user_id, date DESC, created_at DESC)` y `(tag_id)`
 
 **Etiquetas iniciales y del sistema (R3)**
 
-- [ ] T007 Crear `apps/api/src/tags/tags.module.ts` y `apps/api/src/tags/tags.service.ts` con `ensureDefaults(tx, userId)` (`INSERT … ON CONFLICT DO NOTHING` de las etiquetas de data-model.md → "Etiquetas que crea ensureDefaults", con data-model.md → Tag.user_id y Tag.type, y `users.tags_seeded_at`; no hace nada si ya tiene fecha) y `ensureSystemTag(tx, userId, type, systemKey)` (busca por `system_key`, nunca por nombre); registrar el módulo en `apps/api/src/app.module.ts`
-- [ ] T008 Crear `apps/api/src/movements/movements.module.ts` y el esqueleto de `apps/api/src/movements/movements.service.ts` con `createFromPayment(tx, userId, origin, { concept, amount, date, systemKey })` y `deleteForOrigin(tx, origin)`, que usan los pagos (US6); registrar en `app.module.ts` y exportar el servicio
+- [X] T007 Crear `apps/api/src/tags/tags.module.ts` y `apps/api/src/tags/tags.service.ts` con `ensureDefaults(tx, userId)` (`INSERT … ON CONFLICT DO NOTHING` de las etiquetas de data-model.md → "Etiquetas que crea ensureDefaults", con data-model.md → Tag.user_id y Tag.type, y `users.tags_seeded_at`; no hace nada si ya tiene fecha) y `ensureSystemTag(tx, userId, type, systemKey)` (busca por `system_key`, nunca por nombre); registrar el módulo en `apps/api/src/app.module.ts`
+- [X] T008 Crear `apps/api/src/movements/movements.module.ts` y el esqueleto de `apps/api/src/movements/movements.service.ts` con `createFromPayment(tx, userId, origin, { concept, amount, date, systemKey })` y `deleteForOrigin(tx, origin)`, que usan los pagos (US6); registrar en `app.module.ts` y exportar el servicio
 
 **Checkpoint**: dominio verde, migración aplicada en local y en la base de pruebas.
 
@@ -67,19 +67,19 @@ America/Bogota).
 
 ### Tests (primero)
 
-- [ ] T009 [P] [US1] `apps/api/test/movements.e2e-spec.ts` (creación): 201 con el `Movement` del contrato; validaciones 422 (valor 0, >9.999.999.999, concepto vacío o >60, sin `tagId`, fecha de mañana → `FUTURE`, etiqueta de otro tipo → `TYPE_MISMATCH`); reintento con el mismo `id` → 200 y un solo movimiento; las etiquetas se crean en la primera llamada
-- [ ] T010 [P] [US1] `apps/api/test/tags.e2e-spec.ts` (lectura y creación): `GET /tags` devuelve 14 etiquetas y repetirlo no crea más; `POST /tags` 201, mismo nombre con otras mayúsculas o tildes → 200 con el mismo id; nombre vacío o >20 → 422 (data-model.md → Tag.name)
+- [X] T009 [P] [US1] `apps/api/test/movements.e2e-spec.ts` (creación): 201 con el `Movement` del contrato; validaciones 400 (valor 0, >9.999.999.999, concepto vacío o >60, sin `tagId`, fecha de mañana → `FUTURE`, etiqueta de otro tipo → `TYPE_MISMATCH`); reintento con el mismo `id` → 200 y un solo movimiento; las etiquetas se crean en la primera llamada
+- [X] T010 [P] [US1] `apps/api/test/tags.e2e-spec.ts` (lectura y creación): `GET /tags` devuelve 14 etiquetas y repetirlo no crea más; `POST /tags` 201, mismo nombre con otras mayúsculas o tildes → 200 con el mismo id; nombre vacío o >20 → 400 (data-model.md → Tag.name)
 
 ### API
 
-- [ ] T011 [P] [US1] `apps/api/src/tags/tags.schemas.ts` y `apps/api/src/tags/tag.mapper.ts` (contrato `Tag`, con `system` e `inUse`)
-- [ ] T012 [US1] `GET /tags` y `POST /tags` en `apps/api/src/tags/tags.controller.ts` y `tags.service.ts`: `ensureDefaults`, `inUse` con `EXISTS` por etiqueta, crear con `name_key = tagNameKey(name)` y devolver la existente si choca (data-model.md → Tag.name, Tag.name_key)
-- [ ] T013 [P] [US1] `apps/api/src/movements/movements.schemas.ts` (zod de `MovementInput`; data-model.md → Movement.amount, Movement.concept, Movement.date, Movement.tag_id) y `apps/api/src/movements/movement.mapper.ts` (contrato `Movement` con `tag` y `origin`)
-- [ ] T014 [US1] `POST /movements` en `apps/api/src/movements/movements.controller.ts` y `movements.service.ts`: `ensureDefaults`, fecha validada con `validateMovementDate` y `ledger.todayFor`, etiqueta propia y del mismo tipo, `id` opcional idempotente (data-model.md → Movement.id: propio → 200; ajeno → 404); `user_id` y `type` según data-model.md → Movement.user_id, Movement.type (R8, R12)
+- [X] T011 [P] [US1] `apps/api/src/tags/tags.schemas.ts` y `apps/api/src/tags/tag.mapper.ts` (contrato `Tag`, con `system` e `inUse`)
+- [X] T012 [US1] `GET /tags` y `POST /tags` en `apps/api/src/tags/tags.controller.ts` y `tags.service.ts`: `ensureDefaults`, `inUse` con `EXISTS` por etiqueta, crear con `name_key = tagNameKey(name)` y devolver la existente si choca (data-model.md → Tag.name, Tag.name_key)
+- [X] T013 [P] [US1] `apps/api/src/movements/movements.schemas.ts` (zod de `MovementInput`; data-model.md → Movement.amount, Movement.concept, Movement.date, Movement.tag_id) y `apps/api/src/movements/movement.mapper.ts` (contrato `Movement` con `tag` y `origin`)
+- [X] T014 [US1] `POST /movements` en `apps/api/src/movements/movements.controller.ts` y `movements.service.ts`: `ensureDefaults`, fecha validada con `validateMovementDate` y `ledger.todayFor`, etiqueta propia y del mismo tipo, `id` opcional idempotente (data-model.md → Movement.id: propio → 200; ajeno → 404); `user_id` y `type` según data-model.md → Movement.user_id, Movement.type (R8, R12)
 
 ### App (tramo app)
 
-- [ ] T015 [P] [US1] `apps/mobile/src/api/movements.ts` y `apps/mobile/src/api/tags.ts` (clientes, tipos y `movementKeys` / `tagKeys`) y `apps/mobile/src/features/movement-cache.ts` (`invalidateMovements`: `['summary']` y `['movements']`; `invalidateTags`: `['tags']` y `['movements']`)
+- [ ] T015 [P] [US1] Textos en español de los códigos nuevos en el mapa de errores de la app (`apps/mobile/src/api/`, contracts/screens.md); `apps/mobile/src/api/movements.ts` y `apps/mobile/src/api/tags.ts` (clientes, tipos y `movementKeys` / `tagKeys`) y `apps/mobile/src/features/movement-cache.ts` (`invalidateMovements`: `['summary']` y `['movements']`; `invalidateTags`: `['tags']` y `['movements']`)
 - [ ] T016 [P] [US1] `apps/mobile/src/features/movement-schema.ts` (validación del formulario con los mismos límites y `tagNameKey` para "ya existe")
 - [ ] T017 [P] [US1] `apps/mobile/src/components/SegmentedControl.tsx` (radiogroup "Tipo de movimiento") y `apps/mobile/src/components/AmountInput.tsx` según docs/design-system.md
 - [ ] T018 [P] [US1] `apps/mobile/src/components/TagPicker.tsx` (chips con `selected`, `hitSlop` a 44, "+ Nueva" que crea en el tipo actual y la elige)
@@ -94,13 +94,13 @@ America/Bogota).
 
 ### Tests
 
-- [ ] T020 [P] [US2] `apps/api/test/movements.e2e-spec.ts` (mes): `GET /movements?month=2026-11` con `totals` del criterio, `bounds` (más antiguo → actual), meses vacíos en 0, `month` inválido → 422
-- [ ] T021 [P] [US2] Ampliar `apps/api/test/summary.e2e-spec.ts`: `balance` 5.170.000, `hasMovements`, `month.totals`; saldo negativo; y que `cards` y `recurring` siguen iguales (compatibilidad, R9)
+- [X] T020 [P] [US2] `apps/api/test/movements.e2e-spec.ts` (mes): `GET /movements?month=2026-11` con `totals` del criterio, `bounds` (más antiguo → actual), meses vacíos en 0, `month` inválido → 400
+- [X] T021 [P] [US2] Ampliar `apps/api/test/summary.e2e-spec.ts`: `balance` 5.170.000, `hasMovements`, `month.totals`; saldo negativo; y que `cards` y `recurring` siguen iguales (compatibilidad, R9)
 
 ### API
 
-- [ ] T022 [US2] En `movements.service.ts`: sumas agrupadas por `(type, system_key = 'adjustment')` (todo el historial y el mes) pasadas a `balanceOf` / `monthTotalsOf`; `bounds` con `movementMonthBounds`; `GET /movements` con lista del mes ordenada por fecha desc y data-model.md → Movement.created_at desc (R1, R9)
-- [ ] T023 [US2] `apps/api/src/summary/summary.service.ts` y su módulo: agregar `balance`, `hasMovements` y `month` sin quitar `today`, `cards` ni `recurring`
+- [X] T022 [US2] En `movements.service.ts`: sumas agrupadas por `(type, system_key = 'adjustment')` (todo el historial y el mes) pasadas a `balanceOf` / `monthTotalsOf`; `bounds` con `movementMonthBounds`; `GET /movements` con lista del mes ordenada por fecha desc y data-model.md → Movement.created_at desc (R1, R9)
+- [X] T023 [US2] `apps/api/src/summary/summary.service.ts` y su módulo: agregar `balance`, `hasMovements` y `month` sin quitar `today`, `cards` ni `recurring`
 
 ### App (tramo app)
 
@@ -117,12 +117,12 @@ America/Bogota).
 
 ### Tests
 
-- [ ] T027 [P] [US3] `apps/api/test/movements.e2e-spec.ts` (ajustes): ajuste de suma y de resta cambian el saldo y no los `totals`; `hasMovements` pasa a true
-- [ ] T028 [P] [US3] `apps/api/test/tags.e2e-spec.ts` (renombrar y borrar): propia sin uso → 200 / 204; en uso → 409 `TAG_IN_USE`; del sistema → 409 `TAG_SYSTEM`; nombre que ya existe en el tipo → 409 `TAG_NAME_TAKEN`; borrar una inicial y volver a llamar `GET /tags` no la revive (R3); al borrar su último movimiento vuelve a permitirse
+- [X] T027 [P] [US3] `apps/api/test/movements.e2e-spec.ts` (ajustes): ajuste de suma y de resta cambian el saldo y no los `totals`; `hasMovements` pasa a true
+- [X] T028 [P] [US3] `apps/api/test/tags.e2e-spec.ts` (renombrar y borrar): propia sin uso → 200 / 204; en uso → 409 `TAG_IN_USE`; del sistema → 409 `TAG_SYSTEM`; nombre que ya existe en el tipo → 409 `TAG_NAME_TAKEN`; borrar una inicial y volver a llamar `GET /tags` no la revive (R3); al borrar su último movimiento vuelve a permitirse
 
 ### API
 
-- [ ] T029 [US3] `PATCH /tags/:id` y `DELETE /tags/:id` en `tags.controller.ts` / `tags.service.ts`: bloqueo `FOR UPDATE`, `TAG_SYSTEM`, `TAG_IN_USE`, `TAG_NAME_TAKEN`, 404 para ajenas (R5; data-model.md → Tag.system_key, Tag.name_key)
+- [X] T029 [US3] `PATCH /tags/:id` y `DELETE /tags/:id` en `tags.controller.ts` / `tags.service.ts`: bloqueo `FOR UPDATE`, `TAG_SYSTEM`, `TAG_IN_USE`, `TAG_NAME_TAKEN`, 404 para ajenas (R5; data-model.md → Tag.system_key, Tag.name_key)
 
 ### App (tramo app)
 
@@ -139,11 +139,11 @@ America/Bogota).
 
 ### Tests
 
-- [ ] T033 [P] [US4] `apps/api/test/movements.e2e-spec.ts` (filtro): `tags` del mes agrupados por nombre (Ajuste con dos ids), `tagId` repetido, `totals` sin filtrar, `tagId` ajeno → lista vacía
+- [X] T033 [P] [US4] `apps/api/test/movements.e2e-spec.ts` (filtro): `tags` del mes agrupados por nombre (Ajuste con dos ids), `tagId` repetido, `totals` sin filtrar, `tagId` ajeno → lista vacía
 
 ### API
 
-- [ ] T034 [US4] En `movements.service.ts`: chips (`tags` del mes agrupados por `name_key`) y filtro por uno o varios `tagId`
+- [X] T034 [US4] En `movements.service.ts`: chips (`tags` del mes agrupados por `name_key`) y filtro por uno o varios `tagId`
 
 ### App (tramo app)
 
@@ -160,14 +160,14 @@ America/Bogota).
 
 ### Tests
 
-- [ ] T038 [P] [US6] `apps/api/test/movement-payments.e2e-spec.ts`: ocurrencia con `{ amount, deductFromBalance: true }` → gasto con el monto pagado, etiqueta Pagos recurrentes, fecha de hoy y `origin.kind = recurring`; extracto con `{ deductFromBalance: true }` → "Pago <tarjeta>", etiqueta Tarjetas, monto "A pagar"; `false` → sin gasto; **sin cuerpo (extracto) o solo con `amount` (ocurrencia) → pagado sin gasto** (R6); pagar dos veces y dos `POST` concurrentes → un solo gasto; deshacer → gasto borrado y saldo como antes; registrar una compra no cambia el saldo
-- [ ] T039 [P] [US6] En el mismo archivo: `PATCH` y `DELETE /movements/:id` de un gasto con origen → 409 `MOVEMENT_HAS_ORIGIN`
+- [X] T038 [P] [US6] `apps/api/test/movement-payments.e2e-spec.ts`: ocurrencia con `{ amount, deductFromBalance: true }` → gasto con el monto pagado, etiqueta Pagos recurrentes, fecha de hoy y `origin.kind = recurring`; extracto con `{ deductFromBalance: true }` → "Pago <tarjeta>", etiqueta Tarjetas, monto "A pagar"; `false` → sin gasto; **sin cuerpo (extracto) o solo con `amount` (ocurrencia) → pagado sin gasto** (R6); pagar dos veces y dos `POST` concurrentes → un solo gasto; deshacer → gasto borrado y saldo como antes; registrar una compra no cambia el saldo
+- [X] T039 [P] [US6] En el mismo archivo: `PATCH` y `DELETE /movements/:id` de un gasto con origen → 409 `MOVEMENT_HAS_ORIGIN`
 
 ### API
 
-- [ ] T040 [US6] Completar `createFromPayment` / `deleteForOrigin` en `movements.service.ts` (concepto recortado a 60, `ensureSystemTag`; data-model.md → Movement.statement_id, Movement.recurring_occurrence_id)
-- [ ] T041 [US6] `apps/api/src/statements/statements.controller.ts` y `statements.service.ts`: cuerpo opcional `{ deductFromBalance?: boolean }` (ausente = `false`); al pasar a pagado y con `true`, crear el gasto en la misma transacción; `unpay` borra el gasto del origen en la misma transacción; `StatementsModule` importa `MovementsModule`
-- [ ] T042 [US6] `apps/api/src/recurring/recurring.schemas.ts` (`payOccurrenceSchema` + `deductFromBalance` opcional, ausente = `false`), `occurrences.controller.ts` y `recurring.service.ts` igual que T041; `RecurringModule` importa `MovementsModule`
+- [X] T040 [US6] Completar `createFromPayment` / `deleteForOrigin` en `movements.service.ts` (concepto recortado a 60, `ensureSystemTag`; data-model.md → Movement.statement_id, Movement.recurring_occurrence_id)
+- [X] T041 [US6] `apps/api/src/statements/statements.controller.ts` y `statements.service.ts`: cuerpo opcional `{ deductFromBalance?: boolean }` (ausente = `false`); al pasar a pagado y con `true`, crear el gasto en la misma transacción; `unpay` borra el gasto del origen en la misma transacción; `StatementsModule` importa `MovementsModule`
+- [X] T042 [US6] `apps/api/src/recurring/recurring.schemas.ts` (`payOccurrenceSchema` + `deductFromBalance` opcional, ausente = `false`), `occurrences.controller.ts` y `recurring.service.ts` igual que T041; `RecurringModule` importa `MovementsModule`
 
 ### App (tramo app)
 
@@ -191,11 +191,11 @@ America/Bogota).
 
 ### Tests
 
-- [ ] T048 [P] [US5] `apps/api/test/movements.e2e-spec.ts` (edición): `GET /movements/:id`, `PATCH` parcial (valor, fecha a otro mes, cambio de tipo con etiqueta del nuevo tipo; sin ella → `TYPE_MISMATCH`), `DELETE` 204
+- [X] T048 [P] [US5] `apps/api/test/movements.e2e-spec.ts` (edición): `GET /movements/:id`, `PATCH` parcial (valor, fecha a otro mes, cambio de tipo con etiqueta del nuevo tipo; sin ella → `TYPE_MISMATCH`), `DELETE` 204
 
 ### API
 
-- [ ] T049 [US5] `GET`, `PATCH` y `DELETE /movements/:id` en `movements.controller.ts` / `movements.service.ts` (409 `MOVEMENT_HAS_ORIGIN` con origen)
+- [X] T049 [US5] `GET`, `PATCH` y `DELETE /movements/:id` en `movements.controller.ts` / `movements.service.ts` (409 `MOVEMENT_HAS_ORIGIN` con origen)
 
 ### App (tramo app)
 
@@ -205,8 +205,8 @@ America/Bogota).
 
 ## Phase 10: User Story 8 — Aislamiento (P1)
 
-- [ ] T051 [P] [US8] `apps/api/test/movements-isolation.e2e-spec.ts` con dos usuarios: `GET/PATCH/DELETE /movements/:id` y `/tags/:id` ajenos → 404 sin cambios; listas, `/summary` y `/movements` solo con lo propio; `tagId` ajeno en un movimiento → 422; `id` de reintento ajeno → 404; pagar un extracto u ocurrencia ajenos con `deductFromBalance` → 404 y sin gasto
-- [ ] T052 [P] [US8] Ampliar `apps/api/test/delete-account.e2e-spec.ts`: eliminar la cuenta borra movimientos (con y sin origen) y etiquetas
+- [X] T051 [P] [US8] `apps/api/test/movements-isolation.e2e-spec.ts` con dos usuarios: `GET/PATCH/DELETE /movements/:id` y `/tags/:id` ajenos → 404 sin cambios; listas, `/summary` y `/movements` solo con lo propio; `tagId` ajeno en un movimiento → 400; `id` de reintento ajeno → 404; pagar un extracto u ocurrencia ajenos con `deductFromBalance` → 404 y sin gasto
+- [X] T052 [P] [US8] Ampliar `apps/api/test/delete-account.e2e-spec.ts`: eliminar la cuenta borra movimientos (con y sin origen) y etiquetas
 
 ---
 

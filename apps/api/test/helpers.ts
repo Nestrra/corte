@@ -430,3 +430,131 @@ export const pushToken = (name: string) => `ExponentPushToken[${name}]`;
 export async function drainBackground(app: INestApplication): Promise<void> {
   await app.get(BackgroundTasks).drain();
 }
+
+/** Fixed instant of the spec 007 e2e: 29 Nov 2026 in Bogotá (10:00 there). */
+export const MOVEMENTS_NOW = new Date('2026-11-29T15:00:00Z');
+
+/**
+ * Spec 007: with MOVEMENTS_NOW, a purchase of 2026-11-15 falls in the 2026-11-20 statement, due on
+ * 2026-12-05: cut and unpaid, so it can be paid (a 2026-11-08 statement with due day 25 would be
+ * created already paid, spec 003 FR-030).
+ */
+export const DUE_CARD = { cutoffDay: 20, dueDay: 5 } as const;
+
+export interface TagBody {
+  id: string;
+  type: 'income' | 'expense';
+  name: string;
+  system: 'adjustment' | 'cards' | 'recurring' | null;
+  inUse: boolean;
+}
+
+export interface MovementBody {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  concept: string;
+  date: string;
+  tag: { id: string; name: string; system: TagBody['system'] };
+  origin:
+    | { kind: 'statement'; statementId: string; cardId: string; cardName: string }
+    | { kind: 'recurring'; occurrenceId: string; recurringPaymentId: string; name: string }
+    | null;
+  createdAt: string;
+}
+
+export interface MovementMonthBody {
+  month: string;
+  totals: { income: number; expense: number; difference: number };
+  bounds: { minMonth: string; maxMonth: string };
+  tags: Array<{ name: string; tagIds: string[] }>;
+  movements: MovementBody[];
+}
+
+/** GET /tags (fails the test on non-200). */
+export async function listTags(app: INestApplication, token: string): Promise<TagBody[]> {
+  const response = await request(app.getHttpServer())
+    .get('/api/v1/tags')
+    .set(bearer(token))
+    .expect(200);
+  return response.body as TagBody[];
+}
+
+/** The id of a tag by type and name (fails the test when missing). */
+export async function tagId(
+  app: INestApplication,
+  token: string,
+  type: TagBody['type'],
+  name: string,
+): Promise<string> {
+  const tag = (await listTags(app, token)).find((t) => t.type === type && t.name === name);
+  if (!tag) throw new Error(`No ${type} tag named ${name}`);
+  return tag.id;
+}
+
+/** POST /movements (fails the test on non-201). */
+export async function createMovement(
+  app: INestApplication,
+  token: string,
+  body: Record<string, unknown>,
+): Promise<MovementBody> {
+  const response = await request(app.getHttpServer())
+    .post('/api/v1/movements')
+    .set(bearer(token))
+    .send(body)
+    .expect(201);
+  return response.body as MovementBody;
+}
+
+/** GET /movements?month= (fails the test on non-200). */
+export async function movementMonth(
+  app: INestApplication,
+  token: string,
+  month: string,
+  tagIds: string[] = [],
+): Promise<MovementMonthBody> {
+  // Repeated `tagId` (not `tagId[0]`): what the app sends for a chip that groups two tags.
+  const query = new URLSearchParams([
+    ['month', month],
+    ...tagIds.map((id): [string, string] => ['tagId', id]),
+  ]);
+  const response = await request(app.getHttpServer())
+    .get(`/api/v1/movements?${query.toString()}`)
+    .set(bearer(token))
+    .expect(200);
+  return response.body as MovementMonthBody;
+}
+
+/** The November movements of spec 007 User Story 2 (saldo $5.170.000). */
+export async function seedNovemberMovements(
+  app: INestApplication,
+  token: string,
+): Promise<MovementBody[]> {
+  const [adjustment, salary, transport, groceries] = await Promise.all([
+    tagId(app, token, 'income', 'Ajuste'),
+    tagId(app, token, 'income', 'Salario'),
+    tagId(app, token, 'expense', 'Transporte'),
+    tagId(app, token, 'expense', 'Mercado'),
+  ]);
+  const rows = [
+    {
+      type: 'income',
+      amount: 2_000_000,
+      concept: 'Saldo inicial',
+      date: '2026-11-01',
+      tagId: adjustment,
+    },
+    { type: 'income', amount: 3_500_000, concept: 'Salario', date: '2026-11-25', tagId: salary },
+    { type: 'expense', amount: 80_000, concept: 'Gasolina', date: '2026-11-27', tagId: transport },
+    {
+      type: 'expense',
+      amount: 250_000,
+      concept: 'Mercado de la semana',
+      date: '2026-11-29',
+      tagId: groceries,
+    },
+  ];
+  const created: MovementBody[] = [];
+  for (const row of rows) created.push(await createMovement(app, token, row));
+  return created;
+}

@@ -82,7 +82,7 @@ Etiquetas que crea `ensureDefaults` (research R3):
 | `balanceOf(totals)` | Saldo desde las sumas por `(type, isAdjustment)`. |
 | `monthTotalsOf(totals)` | `{ income, expense, difference }` sin ajustes. |
 | `groupMovementsByDay(movements, today)` | Grupos por fecha desc, `created_at` desc dentro del día, con su etiqueta ("Hoy · 29 nov", "Ayer · 28 nov", "27 nov"). |
-| `formatSignedCop(amount, sign)` | "+$3.500.000", "−$250.000" (U+2212), "$0". |
-| `tagNameKey(name)` | Clave de unicidad del nombre. |
+| `signedAmount(type, amount)` / `formatSignedCop(signed)` | Monto con el signo del tipo; "+$3.500.000", "−$250.000" (U+2212), "$0". |
+| `tagNameKey(name)` / `normalizeTagName` / `validateTagName` | Clave de unicidad, nombre guardado y validación (1–20). |
 | `movementMonthBounds(oldestDate, today)` | `{ minMonth, maxMonth }` para el selector de mes. |
 | `validateMovementDate(date, today)` | Rechaza fechas futuras. |

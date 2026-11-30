@@ -5,7 +5,7 @@ info:
   description: >
     Spec 007. Todo bajo /api/v1 y con `Authorization: Bearer <accessToken>`. Todo se filtra por el
     usuario del token (principio III): ids ajenos, inexistentes o mal formados responden 404
-    NOT_FOUND; una etiqueta ajena en un movimiento responde 422 con `{ field: tagId, code:
+    NOT_FOUND; una etiqueta ajena en un movimiento responde 400 VALIDATION_ERROR con `{ field: tagId, code:
     NOT_FOUND }`. Errores: specs/003-purchases/contracts/errors.md más TAG_IN_USE, TAG_SYSTEM,
     TAG_NAME_TAKEN y MOVEMENT_HAS_ORIGIN (409). Códigos de campo en `errors: [{ field, code }]`:
     REQUIRED, INVALID, TOO_LONG, OUT_OF_RANGE, FUTURE, TYPE_MISMATCH, NOT_FOUND. Montos en pesos
@@ -144,7 +144,7 @@ paths:
           explode: true
       responses:
         '200': { content: { application/json: { schema: { $ref: '#/components/schemas/MovementMonth' } } } }
-        '422': { description: month inválido }
+        '400': { description: month o tagId inválido (VALIDATION_ERROR) }
     post:
       summary: Registrar un gasto o un ingreso
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MovementInput' } } } }
@@ -152,7 +152,7 @@ paths:
         '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Movement' } } } }
         '200': { description: Ya existía un movimiento propio con ese id; se devuelve sin cambios. }
         '404': { description: El id enviado es de otro usuario. }
-        '422': { description: Validación (FUTURE, TYPE_MISMATCH, NOT_FOUND en tagId…). }
+        '400': { description: VALIDATION_ERROR (FUTURE, TYPE_MISMATCH, NOT_FOUND en tagId…). }
   /movements/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -168,7 +168,7 @@ paths:
         '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Movement' } } } }
         '404': { description: No existe o es de otro usuario. }
         '409': { description: MOVEMENT_HAS_ORIGIN }
-        '422': { description: Validación. }
+        '400': { description: VALIDATION_ERROR. }
     delete:
       responses:
         '204': { description: Borrado. }
@@ -185,7 +185,7 @@ paths:
       responses:
         '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Tag' } } } }
         '200': { description: Ya existía una con ese nombre en ese tipo; se devuelve esa. }
-        '422': { description: Nombre vacío o largo. }
+        '400': { description: Nombre vacío o largo (VALIDATION_ERROR). }
   /tags/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }

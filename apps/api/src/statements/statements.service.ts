@@ -1,4 +1,4 @@
-import { statementStatus } from '@corte/domain';
+import { MOVEMENT_CONCEPT_MAX_LENGTH, statementStatus } from '@corte/domain';
 import { Injectable } from '@nestjs/common';
 import type { Statement } from '../generated/prisma/client';
 import { CardsService } from '../cards/cards.service';
@@ -6,7 +6,9 @@ import { AppErrors } from '../common/errors';
 import { fromDbDate, toDbDate } from '../common/iso-date';
 import { isUuid } from '../common/uuid';
 import { LedgerService, type Db } from '../ledger/ledger.service';
+import { MovementsService } from '../movements/movements.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { PayStatementInput } from './statements.schemas';
 import {
   sortStatements,
   toPublicStatement,
@@ -26,6 +28,7 @@ export class StatementsService {
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
     private readonly cards: CardsService,
+    private readonly movements: MovementsService,
   ) {}
 
   async listForCard(userId: string, cardId: string): Promise<PublicStatement[]> {
@@ -54,8 +57,11 @@ export class StatementsService {
     return toStatementDetail(withInstallments, totals, today);
   }
 
-  /** FR-019: only due or overdue statements; idempotent when already paid. */
-  async pay(userId: string, id: string): Promise<PublicStatement> {
+  /**
+   * FR-019: only due or overdue statements; idempotent when already paid. Spec 007 FR-017 (R6):
+   * with `deductFromBalance` the expense "Pago <card>" is created in the same transaction.
+   */
+  async pay(userId: string, id: string, input: PayStatementInput): Promise<PublicStatement> {
     return this.prisma.$transaction(async (tx) => {
       const statement = await this.lockOwned(tx, userId, id);
       const today = await this.ledger.todayFor(userId, tx);
@@ -75,6 +81,23 @@ export class StatementsService {
         where: { id: statement.id },
         data: { paidAt: toDbDate(today), paidAmount: totals.total },
       });
+      if (input.deductFromBalance) {
+        const card = await tx.card.findUniqueOrThrow({
+          where: { id: statement.cardId },
+          select: { name: true },
+        });
+        await this.movements.createFromPayment(
+          tx,
+          userId,
+          { statementId: statement.id },
+          {
+            concept: `Pago ${card.name}`.slice(0, MOVEMENT_CONCEPT_MAX_LENGTH),
+            amount: totals.total,
+            date: today,
+            systemKey: 'cards',
+          },
+        );
+      }
       return toPublicStatement(saved, totals, today);
     });
   }
@@ -91,6 +114,8 @@ export class StatementsService {
               where: { id: statement.id },
               data: { paidAt: null, paidAmount: null },
             });
+      // Spec 007 FR-018: the expense the payment created goes with it.
+      await this.movements.deleteForOrigin(tx, { statementId: statement.id });
       return toPublicStatement(saved, await this.ledger.totalsOf(tx, statement.id), today);
     });
   }
