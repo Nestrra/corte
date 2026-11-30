@@ -38,6 +38,10 @@ ingresos (spec 007)")."
   el API responde 409 `TAG_IN_USE`). Las del sistema ("Ajuste", "Tarjetas" y "Pagos recurrentes")
   no se renombran ni se eliminan. La etiqueta de los gastos de pagos recurrentes se llama "Pagos
   recurrentes".
+- Q (plan, 2026-11-29): ¿Dónde se renombran y eliminan las etiquetas? → A: En Perfil → Etiquetas,
+  una lista por tipo; las acciones solo aparecen en etiquetas propias sin movimientos. Mantener
+  presionado un chip del selector es un atajo opcional a las mismas acciones, también expuesto como
+  acciones de accesibilidad.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -146,11 +150,14 @@ invitación y comprobar que el saldo cambia pero los Ingresos del mes no.
    etiqueta "Ajuste", **Then** el saldo baja $50.000 y los Gastos del mes no cambian.
 5. **Given** cualquier formulario de etiquetas, **When** el usuario intenta borrar o renombrar
    "Ajuste", **Then** no puede (no hay esa opción para las etiquetas del sistema).
-6. **Given** la etiqueta propia "Mascotas" sin movimientos, **When** el usuario mantiene presionado
-   su chip en el selector de etiquetas, **Then** puede renombrarla o eliminarla (con confirmación).
-7. **Given** una etiqueta propia con al menos un movimiento, **When** mantiene presionado su chip,
-   **Then** no se ofrecen renombrar ni eliminar; si de todos modos se pide al servidor, responde
-   409 `TAG_IN_USE` y nada cambia.
+6. **Given** la etiqueta propia "Mascotas" sin movimientos, **When** el usuario abre Perfil →
+   Etiquetas, **Then** la ve en la lista de su tipo con las acciones "Renombrar" y "Eliminar" (esta
+   con confirmación). Mantener presionado su chip en el selector de etiquetas ofrece las mismas
+   acciones (atajo opcional, también disponible para lectores de pantalla).
+7. **Given** una etiqueta propia con al menos un movimiento, **When** la ve en Perfil → Etiquetas o
+   mantiene presionado su chip, **Then** no se ofrecen renombrar ni eliminar y la fila dice "En
+   uso"; las del sistema dicen "Del sistema". Si de todos modos se pide al servidor, responde 409
+   `TAG_IN_USE` y nada cambia.
 
 ---
 
@@ -370,6 +377,10 @@ movimientos o etiquetas de la otra, ni usar una etiqueta ajena.
   propia solo si no tiene movimientos; si tiene, la app MUST NOT ofrecer esas acciones y el servidor
   MUST responder 409 con el código `TAG_IN_USE` sin cambiar nada. Las etiquetas del sistema MUST NOT
   poder renombrarse ni eliminarse.
+- **FR-010b**: Perfil MUST tener la pantalla "Etiquetas", con las etiquetas de gasto y de ingreso por
+  separado; cada fila muestra el nombre y, según el caso, "Del sistema", "En uso" o las acciones
+  "Renombrar" y "Eliminar". Mantener presionado un chip del selector de etiquetas MAY ofrecer las
+  mismas acciones, y entonces MUST exponerlas también como acciones de accesibilidad.
 - **FR-011**: "Tarjetas" y "Pagos recurrentes" MUST poder usarse también en movimientos registrados a mano.
 
 **Lista y filtro**

@@ -1,0 +1,269 @@
+openapi: 3.1.0
+info:
+  title: Corte API — Movimientos e ingresos
+  version: 0.7.0
+  description: >
+    Spec 007. Todo bajo /api/v1 y con `Authorization: Bearer <accessToken>`. Todo se filtra por el
+    usuario del token (principio III): ids ajenos, inexistentes o mal formados responden 404
+    NOT_FOUND; una etiqueta ajena en un movimiento responde 422 con `{ field: tagId, code:
+    NOT_FOUND }`. Errores: specs/003-purchases/contracts/errors.md más TAG_IN_USE, TAG_SYSTEM,
+    TAG_NAME_TAKEN y MOVEMENT_HAS_ORIGIN (409). Códigos de campo en `errors: [{ field, code }]`:
+    REQUIRED, INVALID, TOO_LONG, OUT_OF_RANGE, FUTURE, TYPE_MISMATCH, NOT_FOUND. Montos en pesos
+    enteros; fechas `YYYY-MM-DD` en la zona del usuario. Las etiquetas iniciales y del sistema se
+    crean la primera vez que se necesitan (research.md R3).
+servers:
+  - url: http://localhost:3000/api/v1
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    MovementType: { type: string, enum: [income, expense] }
+    Amount: { type: integer, minimum: 1, maximum: 9999999999 }
+    IsoDate: { type: string, format: date }
+    Tag:
+      type: object
+      required: [id, type, name, system, inUse]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MovementType' }
+        name: { type: string, minLength: 1, maxLength: 20 }
+        system:
+          description: Clave de la etiqueta del sistema; null en las propias.
+          type: [string, 'null']
+          enum: [adjustment, cards, recurring, null]
+        inUse: { type: boolean, description: Tiene al menos un movimiento. }
+    TagInput:
+      type: object
+      additionalProperties: false
+      required: [type, name]
+      properties:
+        type: { $ref: '#/components/schemas/MovementType' }
+        name: { type: string, description: '1–20 caracteres tras recortar.' }
+    Origin:
+      oneOf:
+        - type: object
+          required: [kind, statementId, cardId, cardName]
+          properties:
+            kind: { const: statement }
+            statementId: { type: string, format: uuid }
+            cardId: { type: string, format: uuid }
+            cardName: { type: string }
+        - type: object
+          required: [kind, occurrenceId, recurringPaymentId, name]
+          properties:
+            kind: { const: recurring }
+            occurrenceId: { type: string, format: uuid }
+            recurringPaymentId: { type: string, format: uuid }
+            name: { type: string }
+    Movement:
+      type: object
+      required: [id, type, amount, concept, date, tag, origin, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MovementType' }
+        amount: { $ref: '#/components/schemas/Amount' }
+        concept: { type: string }
+        date: { $ref: '#/components/schemas/IsoDate' }
+        tag:
+          type: object
+          required: [id, name, system]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            system: { type: [string, 'null'], enum: [adjustment, cards, recurring, null] }
+        origin:
+          oneOf: [{ $ref: '#/components/schemas/Origin' }, { type: 'null' }]
+        createdAt: { type: string, format: date-time }
+    MovementInput:
+      type: object
+      additionalProperties: false
+      required: [type, amount, concept, date, tagId]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Opcional en POST; repetir el mismo id devuelve el movimiento existente (research.md R8).
+        type: { $ref: '#/components/schemas/MovementType' }
+        amount: { $ref: '#/components/schemas/Amount' }
+        concept: { type: string, description: '1–60 caracteres tras recortar.' }
+        date: { $ref: '#/components/schemas/IsoDate', description: 'No posterior a hoy (FUTURE).' }
+        tagId: { type: string, format: uuid, description: 'Etiqueta propia del usuario y del mismo tipo (TYPE_MISMATCH).' }
+    MonthTotals:
+      type: object
+      required: [income, expense, difference]
+      description: Sin movimientos con etiqueta Ajuste (FR-006). Nunca se filtran por etiqueta.
+      properties:
+        income: { type: integer, minimum: 0 }
+        expense: { type: integer, minimum: 0 }
+        difference: { type: integer }
+    MovementMonth:
+      type: object
+      required: [month, totals, bounds, tags, movements]
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$' }
+        totals: { $ref: '#/components/schemas/MonthTotals' }
+        bounds:
+          type: object
+          required: [minMonth, maxMonth]
+          properties:
+            minMonth: { type: string, description: Mes del movimiento más antiguo, o el actual. }
+            maxMonth: { type: string, description: Mes actual del usuario. }
+        tags:
+          description: Chips del filtro; agrupa por nombre las etiquetas de los dos tipos.
+          type: array
+          items:
+            type: object
+            required: [name, tagIds]
+            properties:
+              name: { type: string }
+              tagIds: { type: array, items: { type: string, format: uuid } }
+        movements:
+          description: Fecha desc y createdAt desc; filtrados si llega tagId.
+          type: array
+          items: { $ref: '#/components/schemas/Movement' }
+    PaymentInput:
+      type: object
+      additionalProperties: false
+      description: La app nueva siempre envía deductFromBalance; si no llega vale false (builds anteriores a la spec 007).
+      properties:
+        deductFromBalance: { type: boolean, default: false }
+paths:
+  /movements:
+    get:
+      summary: Movimientos y resumen de un mes
+      parameters:
+        - { name: month, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - name: tagId
+          in: query
+          required: false
+          description: Se puede repetir (un chip que agrupa dos etiquetas). Ids ajenos no filtran nada propio y devuelven lista vacía.
+          schema: { type: array, items: { type: string, format: uuid } }
+          style: form
+          explode: true
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/MovementMonth' } } } }
+        '422': { description: month inválido }
+    post:
+      summary: Registrar un gasto o un ingreso
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MovementInput' } } } }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Movement' } } } }
+        '200': { description: Ya existía un movimiento propio con ese id; se devuelve sin cambios. }
+        '404': { description: El id enviado es de otro usuario. }
+        '422': { description: Validación (FUTURE, TYPE_MISMATCH, NOT_FOUND en tagId…). }
+  /movements/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Movement' } } } }
+        '404': { description: No existe o es de otro usuario. }
+    patch:
+      summary: Editar un movimiento registrado a mano
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/MovementInput' } } } }
+      description: Campos parciales; la etiqueta final debe ser del tipo final.
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Movement' } } } }
+        '404': { description: No existe o es de otro usuario. }
+        '409': { description: MOVEMENT_HAS_ORIGIN }
+        '422': { description: Validación. }
+    delete:
+      responses:
+        '204': { description: Borrado. }
+        '404': { description: No existe o es de otro usuario. }
+        '409': { description: MOVEMENT_HAS_ORIGIN }
+  /tags:
+    get:
+      summary: Etiquetas del usuario (las dos listas)
+      responses:
+        '200': { content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Tag' } } } } }
+    post:
+      summary: Crear una etiqueta propia
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TagInput' } } } }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Tag' } } } }
+        '200': { description: Ya existía una con ese nombre en ese tipo; se devuelve esa. }
+        '422': { description: Nombre vacío o largo. }
+  /tags/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      summary: Renombrar una etiqueta propia sin movimientos
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Tag' } } } }
+        '404': { description: No existe o es de otro usuario. }
+        '409': { description: TAG_IN_USE, TAG_SYSTEM o TAG_NAME_TAKEN }
+    delete:
+      responses:
+        '204': { description: Borrada. }
+        '404': { description: No existe o es de otro usuario. }
+        '409': { description: TAG_IN_USE o TAG_SYSTEM }
+  /statements/{id}/payment:
+    post:
+      summary: Marcar extracto pagado (spec 003) — ahora con cuerpo opcional
+      description: >
+        Con deductFromBalance = true crea en la misma transacción un gasto "Pago
+        <tarjeta>" con la etiqueta Tarjetas, el monto pagado y la fecha de hoy. Si ya estaba
+        pagado no crea nada. Sin cuerpo equivale a `{ deductFromBalance: false }` (apps instaladas antes de esta spec): se marca pagado sin crear gasto.
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: false, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentInput' } } } }
+      responses:
+        '200': { description: Igual que en la spec 003. }
+    delete:
+      summary: Deshacer el pago — también borra el gasto que creó
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Igual que en la spec 003. }
+  /occurrences/{id}/payment:
+    post:
+      summary: Marcar ocurrencia pagada (spec 005) — suma deductFromBalance
+      description: >
+        Cuerpo de la spec 005 (`amount` opcional) más deductFromBalance (si no llega, false; la app nueva siempre lo envía): con true crea en
+        la misma transacción un gasto con el nombre del pago, la etiqueta Pagos recurrentes, el
+        monto pagado y la fecha de hoy.
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                amount: { $ref: '#/components/schemas/Amount' }
+                deductFromBalance: { type: boolean, default: false }
+      responses:
+        '200': { description: Igual que en la spec 005. }
+    delete:
+      summary: Deshacer el pago — también borra el gasto que creó
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Igual que en la spec 005. }
+  /summary:
+    get:
+      summary: Inicio — conserva today, cards y recurring (spec 004/005) y agrega el saldo
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [today, cards, recurring, balance, hasMovements, month]
+                properties:
+                  today: { $ref: '#/components/schemas/IsoDate' }
+                  cards: { description: Sin cambios (specs/004-home-simulator/contracts/home.openapi.yaml). }
+                  recurring: { description: Sin cambios (spec 005). }
+                  balance: { type: integer, description: Saldo disponible; puede ser negativo. }
+                  hasMovements: { type: boolean, description: false → invitación "Registra tu saldo inicial". }
+                  month:
+                    type: object
+                    required: [month, totals]
+                    properties:
+                      month: { type: string }
+                      totals: { $ref: '#/components/schemas/MonthTotals' }
