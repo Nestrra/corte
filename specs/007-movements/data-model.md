@@ -16,7 +16,7 @@ Una migración (`movements`). Montos en `BIGINT` (pesos enteros) y fechas de neg
 | `user_id` | uuid FK → `users` | `ON DELETE CASCADE` |
 | `type` | `movement_type` | |
 | `name` | varchar(20) | 1–20 caracteres tras recortar (CHECK `char_length(btrim(name)) BETWEEN 1 AND 20`) |
-| `name_key` | varchar(20) | `tagNameKey(name)` del dominio: minúsculas, sin tildes ni espacios sobrantes |
+| `name_key` | varchar(20) | `tagNameKey(name)` del dominio: recortado, en minúsculas, sin tildes y con los espacios internos repetidos reducidos a uno |
 | `system_key` | `tag_system_key` nulo | no nulo = etiqueta del sistema (no se renombra ni se borra) |
 | `created_at`, `updated_at` | timestamptz | |
 

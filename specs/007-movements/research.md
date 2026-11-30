@@ -48,8 +48,8 @@ Decisiones técnicas tomadas para el plan. No quedan `NEEDS CLARIFICATION`.
 
 ## R4. Unicidad de nombres sin mayúsculas ni tildes
 
-- **Decision**: columna `name_key` = nombre recortado, en minúsculas y sin diacríticos (NFD sin
-  marcas), calculada con `tagNameKey()` del dominio; `UNIQUE (user_id, type, name_key)`. Crear con
+- **Decision**: columna `name_key` = nombre recortado, con los espacios internos repetidos reducidos a uno, en
+  minúsculas y sin diacríticos (NFD sin marcas), calculada con `tagNameKey()` del dominio; `UNIQUE (user_id, type, name_key)`. Crear con
   un nombre existente devuelve la etiqueta existente (200); renombrar a uno existente responde 409
   `TAG_NAME_TAKEN`.
 - **Rationale**: una sola función en el dominio para el API y la app (la app avisa "ya existe" sin

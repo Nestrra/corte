@@ -329,6 +329,9 @@ movimientos o etiquetas de la otra, ni usar una etiqueta ajena.
   línea, sin cortar cifras.
 - **Sin conexión o error al guardar**: el formulario conserva lo escrito, muestra el error y deja
   reintentar; no se crean movimientos duplicados por tocar "Guardar" dos veces.
+- **Pagos desde versiones anteriores de la app**: los teléfonos con una versión anterior a esta
+  spec no muestran el interruptor; sus pagos de extractos y ocurrencias no descuentan del saldo (no
+  crean gastos que el usuario no ve).
 - **Cambio de día con la app abierta**: "Hoy" y "Ayer" en los encabezados y el límite de fecha se
   calculan con el "hoy" del servidor al cargar.
 

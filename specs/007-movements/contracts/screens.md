@@ -4,7 +4,7 @@ Componentes y tokens en `docs/design-system.md` → "Movimientos e ingresos (spe
 
 | Ruta (expo-router) | Pantalla | Datos | Notas |
 | --- | --- | --- | --- |
-| `(tabs)/home` | Inicio | `GET /summary` (saldo, `hasMovements`, `today`) y `GET /movements?month=` | Saludo + BellButton, BalanceCard (o invitación "Registra tu saldo inicial"), MonthSwitcher, StatTiles, TagFilterChips (filtro en la app con los `tagIds` del chip), lista agrupada con `groupMovementsByDay`. Ya no muestra tarjetas ni recurrentes. |
+| `(tabs)/home` | Inicio | `GET /summary` (saldo, `hasMovements`, `today`) y `GET /movements?month=` | Saludo + BellButton, BalanceCard (o invitación "Registra tu saldo inicial"), MonthSwitcher, StatTiles, TagFilterChips (el filtro se pide al API: `GET /movements?month=…&tagId=…` con los `tagIds` del chip; `totals` sin filtrar), lista agrupada con `groupMovementsByDay`. Ya no muestra tarjetas ni recurrentes. |
 | `(tabs)/cards` | Tarjetas | `GET /summary` (`cards`) y `GET /cards?archived=true` (conteo) | Carrusel, CycleSummary + Deuda total, "Registrar compra", "Ver extractos", "Archivadas (n)". La tarjeta al frente se guarda en `front-card-store`. |
 | `(tabs)/register` | Botón central | — | Navega a `register-sheet`; etiqueta accesible "Registrar". |
 | `register-sheet` | ActionSheet (`formSheet`, `fitToContents`) | — | Gasto → `movement/new?type=expense`; Ingreso → `?type=income`; Compra con tarjeta → `purchase/new?cardId=<al frente>` o EmptyCards. |
@@ -14,7 +14,7 @@ Componentes y tokens en `docs/design-system.md` → "Movimientos e ingresos (spe
 | `tags/index` | Perfil → Etiquetas | `GET /tags` | SegmentedControl Gasto / Ingreso; fila con "Del sistema", "En uso" o "Renombrar" / "Eliminar". |
 | `tags/[id]/rename` | Renombrar etiqueta (`formSheet`) | `PATCH /tags/:id` | Errores 409 se muestran como texto ("Ya existe una etiqueta con ese nombre", "Esta etiqueta ya tiene movimientos"). |
 | `occurrence/[id]/pay` | Marcar pagado (spec 005) | `POST /occurrences/:id/payment` | + interruptor "Descontar de mi saldo" (activado) → siempre envía `deductFromBalance` explícito. |
-| `statement/[id]` | Extracto (spec 003) | `POST /statements/:id/payment` | La confirmación pasa a hoja con el mismo interruptor; siempre envía `deductFromBalance` explícito. |
+| `statement/[id]` | Extracto (spec 003) | `POST /statements/:id/payment` | La confirmación pasa a la hoja "Marcar pagado" con el interruptor (sin campo de monto); siempre envía `deductFromBalance` explícito. |
 
 ## Textos de error (códigos nuevos)
 
