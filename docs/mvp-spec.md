@@ -13,7 +13,7 @@ El objetivo del MVP es que el usuario nunca pague tarde ni se pase de su tope si
 
 ## Alcance
 
-El MVP cubre tarjetas, compras a cuotas, extractos, alertas y pagos recurrentes como módulo aparte. El bolsillo queda para la v2.
+El MVP cubre tarjetas, compras a cuotas, extractos, alertas y pagos recurrentes como módulo aparte. La spec 007 agrega los movimientos de dinero propio (gastos, ingresos y saldo disponible).
 
 **Entra en el MVP**
 
@@ -24,11 +24,12 @@ El MVP cubre tarjetas, compras a cuotas, extractos, alertas y pagos recurrentes 
 - Simulador "si compro hoy": en qué extracto cae, cuándo se paga y el plan de cuotas.
 - Alertas push al 70%, 90% y 100% del tope y recordatorios antes del corte y de la fecha límite.
 - Pagos recurrentes: crear, marcar pagado, pausar, reanudar y eliminar, con recordatorio.
-- Pantalla de inicio con el resumen de todas las tarjetas y los pagos recurrentes próximos (ver `docs/design-system.md`).
+- Pantalla de inicio con el resumen de todas las tarjetas y los pagos recurrentes próximos (ver `docs/design-system.md`). Desde la spec 007 el inicio muestra el saldo y los movimientos; las tarjetas y los pagos tienen sus pestañas.
+- Movimientos (spec 007): gastos e ingresos con etiqueta, saldo disponible, resumen del mes y pagos de extractos y recurrentes que descuentan del saldo.
 
 **Fuera del MVP (v2 o después)**
 
-- Saldo del bolsillo y si cubre el próximo extracto.
+- Si el saldo cubre el próximo extracto; varias cuentas o bolsillos y transferencias entre ellos.
 - Pagos recurrentes cargados a una tarjeta.
 - Compras en dólares, avances, pago mínimo e intereses por mora.
 - Login con Google o Apple, estadísticas y categorías avanzadas.
@@ -47,6 +48,8 @@ El MVP cubre tarjetas, compras a cuotas, extractos, alertas y pagos recurrentes 
 | HU-06 | Como usuario quiero que me avisen si me acerco a mi tope o si se acerca un corte o un pago. | Recibo un push al pasar el 70%, el 90% y el 100% del tope, una vez por umbral y ciclo. Recibo recordatorios N días antes del corte y de la fecha límite. |
 | HU-07 | Como usuario quiero llevar mis pagos recurrentes. | Creo un pago con nombre, monto, frecuencia y día de vencimiento. Cada periodo aparece como Pendiente y puedo marcarlo pagado, pausar el pago o eliminarlo. |
 | HU-08 | Como usuario quiero un inicio con el resumen de todo. | Por tarjeta veo lo acumulado en el ciclo, el % del tope, los días al corte y el próximo pago. También veo los recurrentes del mes con total y pagado. |
+| HU-09 | Como usuario quiero registrar mis gastos e ingresos y ver mi saldo y el resumen del mes. | Registro valor, concepto, fecha (no futura) y etiqueta. El inicio muestra el saldo disponible, ingresos, gastos y diferencia del mes (sin "Ajuste") y la lista por día con filtro por etiqueta. |
+| HU-10 | Como usuario quiero que pagar un extracto o un pago recurrente descuente de mi saldo. | Al marcar pagado, el interruptor "Descontar de mi saldo" (activado por defecto) crea un gasto con su origen; deshacer el pago lo borra. Las compras con tarjeta no tocan el saldo. |
 
 ## Reglas de negocio
 
@@ -85,6 +88,13 @@ Toda la lógica de fechas y montos vive en `packages/domain` (constitución, pri
 4. Pausar detiene la creación de ocurrencias nuevas (se conserva la del periodo actual). Eliminar borra el pago y sus ocurrencias no pagadas, también las vencidas, pero conserva el historial pagado (spec 005 FR-007).
 5. Una ocurrencia pendiente con fecha pasada se muestra como vencida.
 
+**Movimientos y saldo (spec 007)**
+
+1. Saldo disponible = ingresos − gastos de todos los movimientos, ajustes incluidos; puede ser negativo. No se guarda: se calcula.
+2. El resumen del mes (ingresos, gastos y diferencia) no cuenta la etiqueta del sistema "Ajuste" (saldo inicial y correcciones).
+3. Etiquetas por tipo. Del sistema: "Ajuste" (gasto e ingreso), "Tarjetas" y "Pagos recurrentes"; no se renombran ni se borran. Las propias solo se renombran o borran sin movimientos (409 `TAG_IN_USE`).
+4. Pagar un extracto u ocurrencia con `deductFromBalance` crea un único gasto con ese origen en la misma transacción; deshacer el pago lo borra. Sin el campo (apps anteriores) vale `false`.
+
 Todas las fechas se calculan en la zona horaria del usuario (por defecto America/Bogota).
 
 ## Modelo de datos (orientativo)
@@ -93,7 +103,7 @@ Cada spec define su parte en su `data-model.md`; esta tabla es la visión de con
 
 | Tabla | Campos clave | Notas |
 | --- | --- | --- |
-| `users` | id, name, email, password_hash, timezone, created_at | Hash con argon2. Al borrar la cuenta se borra todo en cascada. |
+| `users` | id, name, email, password_hash, timezone, tags_seeded_at, created_at | Hash con argon2. Al borrar la cuenta se borra todo en cascada. `tags_seeded_at`: etiquetas iniciales creadas (spec 007). |
 | `refresh_tokens` | id, user_id, token_hash, expires_at, revoked_at | Rotación en cada refresh. |
 | `devices` | id, user_id, session_id, token, platform, last_seen_at, last_test_at | Un token por fila, ligado a la sesión; cerrar sesión o revocarla lo quita (spec 006). |
 | `cards` | id, user_id, name, color, last4, cutoff_day, due_day, credit_limit, cycle_budget, remind_cutoff_days, remind_due_days, archived_at | `color` es una clave de `cardColors`; `last4` es opcional. |
@@ -105,6 +115,8 @@ Cada spec define su parte en su `data-model.md`; esta tabla es la visión de con
 | `push_tickets` | id, token, created_at | Tickets de Expo pendientes de revisar su receipt. |
 | `recurring_payments` | id, user_id, name, amount, frequency, first_due_date, anchor_date, starts_on, paused_on, deleted_at, remind_days | El día (y el mes, si es anual) sale de `anchor_date`; borrado lógico (spec 005). |
 | `recurring_occurrences` | id, recurring_payment_id, period, due_date, expected_amount, paid_at, paid_amount | Una por pago y periodo (`YYYY-MM` o `YYYY`); se crean al pedir un mes. Pendiente y vencida se derivan de la fecha. |
+| `tags` | id, user_id, type, name, name_key, system_key | Únicas por usuario, tipo y `name_key` (sin mayúsculas ni tildes). Se crean al primer uso (spec 007). |
+| `movements` | id, user_id, type, amount, concept, date, tag_id, statement_id, recurring_occurrence_id | `statement_id` y `recurring_occurrence_id` únicos: a lo sumo un gasto por pago (spec 007). |
 
 ## API REST (orientativa)
 
@@ -126,14 +138,18 @@ Todo bajo `/api/v1`; salvo auth y health, pide JWT. Cada consulta filtra por el 
 | GET / PATCH / DELETE | `/purchases/:id` | Detalle con el plan de cuotas, edición o borrado de una compra y sus cuotas. |
 | GET | `/cards/:id/statements` | Extractos de la tarjeta con su total y estado. |
 | GET | `/statements/:id` | Extracto con el detalle de cuotas. |
-| POST / DELETE | `/statements/:id/payment` | Marca el extracto como pagado o lo deshace. |
-| GET | `/summary` | Datos del inicio: por tarjeta activa, próximo pago, próximo corte y uso del tope (contrato en `specs/004-home-simulator/contracts/home.openapi.yaml`), y los pagos recurrentes del mes actual (`recurring`, spec 005). Puede crear las ocurrencias del mes actual. |
+| POST / DELETE | `/statements/:id/payment` | Marca el extracto como pagado o lo deshace. Spec 007: `deductFromBalance` crea (o el deshacer borra) el gasto "Pago <tarjeta>". |
+| GET | `/summary` | Datos del inicio: por tarjeta activa, próximo pago, próximo corte y uso del tope (contrato en `specs/004-home-simulator/contracts/home.openapi.yaml`), y los pagos recurrentes del mes actual (`recurring`, spec 005), más el saldo (`balance`, `hasMovements` y `month`, spec 007). Puede crear las ocurrencias del mes actual. |
 | GET / POST | `/recurring` | Lista o crea pagos recurrentes (contrato en `specs/005-recurring-payments/contracts/recurring.openapi.yaml`). |
 | GET / PATCH / DELETE | `/recurring/:id` | Detalle, edición o eliminación de un pago recurrente. |
 | POST | `/recurring/:id/pause`, `/recurring/:id/resume` | Pausa o reanuda. |
 | GET | `/recurring/occurrences?month=YYYY-MM` | Pagos de un mes con total, pagado, lo que falta y la lista ordenada; crea las ocurrencias que falten. |
 | GET | `/occurrences/:id` | Detalle de una ocurrencia. |
-| POST / DELETE | `/occurrences/:id/payment` | Marca la ocurrencia como pagada (con monto real opcional) o lo deshace. |
+| POST / DELETE | `/occurrences/:id/payment` | Marca la ocurrencia como pagada (con monto real opcional) o lo deshace. Spec 007: `deductFromBalance` crea (o el deshacer borra) su gasto. |
+| GET / POST | `/movements?month=YYYY-MM&tagId=` | Movimientos y resumen de un mes, o registrar uno (contrato en `specs/007-movements/contracts/movements.openapi.yaml`). |
+| GET / PATCH / DELETE | `/movements/:id` | Detalle, edición o borrado; los creados por un pago responden 409 `MOVEMENT_HAS_ORIGIN`. |
+| GET / POST | `/tags` | Etiquetas del usuario o crear una propia. |
+| PATCH / DELETE | `/tags/:id` | Renombrar o borrar una propia sin movimientos (409 `TAG_IN_USE`, `TAG_SYSTEM`, `TAG_NAME_TAKEN`). |
 
 ## Orden de specs
 
@@ -144,6 +160,7 @@ Todo bajo `/api/v1`; salvo auth y health, pide JWT. Cada consulta filtra por el 
 5. **004 — Simulador e inicio** (cerrada): HU-05 y HU-08.
 6. **005 — Pagos recurrentes** (cerrada): HU-07 y los recurrentes del mes de HU-08.
 7. **006 — Alertas y recordatorios** (cerrada): HU-06 y los recordatorios de pagos recurrentes.
+8. **007 — Movimientos e ingresos** (en curso): HU-09 y HU-10, con la navegación nueva.
 
 La infraestructura del homelab (stacks, túnel, secretos, respaldos, deploy) va fuera de Spec Kit.
 

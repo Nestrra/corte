@@ -104,6 +104,8 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.panel}>
+        <Row label="Etiquetas" href="/tags" />
+        <View style={styles.divider} />
         <Row label="Zona horaria" value={timeZoneLabel(user.timezone)} href="/timezone" />
         <View style={styles.divider} />
         <Row label="Cambiar contraseña" href="/change-password" />

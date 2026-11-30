@@ -1,4 +1,4 @@
-import type { IsoDate } from '@corte/domain';
+import type { IsoDate, MonthKey, MovementTotals } from '@corte/domain';
 import type { Card } from './cards';
 import type { MonthView } from './recurring';
 import { apiFetch } from './client';
@@ -29,6 +29,12 @@ export interface Summary {
   cards: CardSummary[];
   /** Spec 005: the recurring payments of the current month, also without cards. */
   recurring: MonthView;
+  /** Spec 007: available balance; may be negative. */
+  balance: number;
+  /** Spec 007 FR-007: false shows the "Registra tu saldo inicial" invitation. */
+  hasMovements: boolean;
+  /** Spec 007: totals of the current month, without adjustments. */
+  month: { month: MonthKey; totals: MovementTotals };
 }
 
 /** Every mutation of purchases, payments and cards invalidates this key (research.md R11). */

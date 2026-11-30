@@ -27,6 +27,20 @@ export const typography = {
   caption: { fontFamily: fontFamilies.interMedium, fontSize: 12, lineHeight: 16 },
   tab: { fontFamily: fontFamilies.interMedium, fontSize: 11, lineHeight: 14 },
   tabActive: { fontFamily: fontFamilies.interSemiBold, fontSize: 11, lineHeight: 14 },
+  /** Spec 007: AmountInput. */
+  amountLarge: {
+    fontFamily: fontFamilies.jakartaBold,
+    fontSize: 40,
+    lineHeight: 48,
+    fontVariant: ['tabular-nums'],
+  },
+  /** Spec 007: StatTile in a row of three. */
+  amountCompact: {
+    fontFamily: fontFamilies.jakartaBold,
+    fontSize: 15,
+    lineHeight: 22,
+    fontVariant: ['tabular-nums'],
+  },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyToken = keyof typeof typography;

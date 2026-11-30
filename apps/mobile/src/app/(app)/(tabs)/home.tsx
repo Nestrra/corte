@@ -1,39 +1,66 @@
-import { useQuery } from '@tanstack/react-query';
+import { formatSignedCop, type MonthKey } from '@corte/domain';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { getMovementMonth, movementKeys } from '../../../api/movements';
 import { getSummary, summaryKeys } from '../../../api/summary';
+import { BalanceCard } from '../../../components/BalanceCard';
 import { BellButton } from '../../../components/BellButton';
-import { CardCarousel } from '../../../components/CardCarousel';
-import { CycleSummary } from '../../../components/CycleSummary';
-import { EmptyCards } from '../../../components/EmptyCards';
+import { MovementDayList } from '../../../components/MovementDayGroup';
+import { MonthSwitcher } from '../../../components/MonthSwitcher';
 import { QueryError } from '../../../components/QueryError';
-import { RecurringSection } from '../../../components/RecurringSection';
 import { Screen } from '../../../components/Screen';
-import { SectionHeader } from '../../../components/SectionHeader';
+import { StatTile } from '../../../components/StatTile';
+import { TagFilterChips, type FilterChip } from '../../../components/TagFilterChips';
 import { Text } from '../../../components/Text';
-import { useFrontCardStore } from '../../../features/front-card-store';
+import { currentMonth } from '../../../features/months';
 import { useRefetchOnAppActive } from '../../../features/use-refetch-on-app-active';
 import { useRefetchOnFocus } from '../../../features/use-refetch-on-focus';
 import { useSessionStore } from '../../../session/session-store';
 import { colors, spacing } from '../../../theme';
 
 /**
- * Inicio (spec 004 US2, US4, US5; spec 005 US2; docs/design-system.md → Pantalla de inicio):
- * greeting with the bell (spec 006), "Mis tarjetas" with the carousel, the summary of the card in
- * front, and "Pagos de <mes>". The summary is fetched again on focus and when the app comes back to the foreground, so
- * days and statuses follow the new "today".
+ * Inicio (spec 007 US2 – US4; docs/design-system.md → Pantallas → Inicio): greeting with the bell
+ * (spec 006), BalanceCard, MonthSwitcher with Ingresos / Gastos / Diferencia, the tag filter and
+ * the movements of the month by day. The filter is applied on the API (`tagId`); totals are never
+ * filtered. Everything is fetched again on focus and when the app comes back, so "Hoy" / "Ayer"
+ * and the date limit follow the server's new "today".
  */
 export default function HomeScreen() {
   const name = useSessionStore((state) => state.user?.name ?? '');
-  const frontCardId = useFrontCardStore((state) => state.frontCardId);
-  const setFrontCardId = useFrontCardStore((state) => state.setFrontCardId);
   const summary = useQuery({ queryKey: summaryKeys.all, queryFn: getSummary });
-  useRefetchOnFocus(summary.refetch);
-  useRefetchOnAppActive(summary.refetch);
+  const [chosenMonth, setChosenMonth] = useState<MonthKey | null>(null);
+  const [chip, setChip] = useState<FilterChip | null>(null);
+  const month = chosenMonth ?? (summary.data ? currentMonth(summary.data.today) : null);
 
-  const cards = summary.data?.cards ?? [];
-  // The stored card may have been archived meanwhile: then the first one is in front.
-  const front = cards.find((item) => item.card.id === frontCardId) ?? cards[0];
+  const tagIds = chip?.tagIds ?? [];
+
+  const view = useQuery({
+    queryKey: movementKeys.month(month ?? '', tagIds),
+    queryFn: ({ signal }) => getMovementMonth(month ?? '', tagIds, signal),
+    enabled: month !== null,
+    placeholderData: keepPreviousData,
+  });
+  useRefetchOnFocus(summary.refetch);
+  useRefetchOnFocus(view.refetch);
+  useRefetchOnAppActive(summary.refetch);
+  useRefetchOnAppActive(view.refetch);
+
+  // US4-5: a month without movements of the chosen tag goes back to "Todas". The chips of each
+  // answer are never filtered; state is adjusted while rendering (react.dev → "You might not need
+  // an effect").
+  if (
+    chip !== null &&
+    view.data?.month === month &&
+    !view.isPlaceholderData &&
+    !view.data.tags.some((item) => item.name === chip.name)
+  ) {
+    setChip(null);
+  }
+
+  const error = summary.error ?? (view.data ? null : view.error);
+  const totals = view.data?.totals;
 
   return (
     <Screen edges={['top']}>
@@ -44,39 +71,46 @@ export default function HomeScreen() {
         <BellButton onPress={() => router.push('/notifications')} />
       </View>
 
-      {summary.isPending ? (
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando inicio" />
-      ) : summary.isError ? (
+      {error ? (
         <QueryError
-          error={summary.error}
-          onRetry={() => void summary.refetch()}
-          retrying={summary.isFetching}
+          error={error}
+          onRetry={() => void (summary.isError ? summary.refetch() : view.refetch())}
+          retrying={summary.isFetching || view.isFetching}
         />
+      ) : !summary.data || !view.data || month === null || !totals ? (
+        <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando inicio" />
       ) : (
         <>
-          {cards.length === 0 ? (
-            <EmptyCards />
-          ) : (
-            <>
-              <View style={styles.section}>
-                <SectionHeader
-                  title="Mis tarjetas"
-                  action="Agregar"
-                  actionLabel="Agregar tarjeta"
-                  onAction={() => router.push('/card/new')}
-                />
-                <CardCarousel
-                  cards={cards.map((item) => item.card)}
-                  onPressCard={(card) =>
-                    router.push({ pathname: '/card/[id]', params: { id: card.id } })
-                  }
-                  onActiveChange={(card) => setFrontCardId(card.id)}
-                />
-              </View>
-              {front ? <CycleSummary summary={front} /> : null}
-            </>
-          )}
-          <RecurringSection view={summary.data.recurring} />
+          <BalanceCard balance={summary.data.balance} hasMovements={summary.data.hasMovements} />
+
+          <View style={styles.section}>
+            <MonthSwitcher
+              month={month}
+              bounds={view.data.bounds}
+              onChange={(next) => setChosenMonth(next)}
+            />
+            <View style={styles.tiles}>
+              <StatTile
+                compact
+                label="Ingresos"
+                amount={formatSignedCop(totals.income)}
+                amountColor={totals.income > 0 ? 'success' : 'text'}
+              />
+              <StatTile compact label="Gastos" amount={formatSignedCop(-totals.expense)} />
+              <StatTile compact label="Diferencia" amount={formatSignedCop(totals.difference)} />
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            {view.data.tags.length > 0 ? (
+              <TagFilterChips
+                chips={view.data.tags}
+                active={chip?.name ?? null}
+                onChange={setChip}
+              />
+            ) : null}
+            <MovementDayList movements={view.data.movements} today={summary.data.today} />
+          </View>
         </>
       )}
     </Screen>
@@ -84,7 +118,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
   greeting: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   greetingText: { flex: 1 },
+  section: { gap: spacing.md },
+  tiles: { flexDirection: 'row', gap: spacing.sm },
 });

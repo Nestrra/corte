@@ -14,8 +14,11 @@ export function SectionHeader({
   action,
   actionLabel,
   onAction,
+  titleVariant = 'section',
 }: {
   title: string;
+  /** `title` when the header is the screen title (spec 007 pestaña Tarjetas). */
+  titleVariant?: 'section' | 'title';
   /** Visible text of the button. */
   action: string;
   /** Accessible label of the button, e.g. "Agregar tarjeta". */
@@ -24,7 +27,7 @@ export function SectionHeader({
 }) {
   return (
     <View style={styles.header}>
-      <Text variant="section" accessibilityRole="header" style={styles.title}>
+      <Text variant={titleVariant} accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
       <Pressable

@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { cardKeys } from '../api/cards';
+import { movementKeys } from '../api/movements';
 import { purchaseKeys } from '../api/purchases';
 import { statementKeys } from '../api/statements';
 import { summaryKeys } from '../api/summary';
@@ -20,6 +21,8 @@ export function invalidateCardLedger(queryClient: QueryClient, cardId: string): 
     queryClient.invalidateQueries({ queryKey: ['purchase'] }),
     queryClient.invalidateQueries({ queryKey: ['statement'] }),
     queryClient.invalidateQueries({ queryKey: summaryKeys.all }),
+    // Spec 007: paying or undoing a statement creates or removes its expense.
+    queryClient.invalidateQueries({ queryKey: movementKeys.all }),
   ]);
 }
 

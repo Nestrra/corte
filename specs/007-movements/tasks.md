@@ -35,7 +35,7 @@ America/Bogota).
 ## Phase 1: Setup
 
 - [X] T001 Agregar los códigos `TAG_IN_USE`, `TAG_SYSTEM`, `TAG_NAME_TAKEN` y `MOVEMENT_HAS_ORIGIN` (409) a `apps/api/src/common/errors.ts` (con sus fábricas en `AppErrors`); los códigos de campo `FUTURE`, `TYPE_MISMATCH` y `NOT_FOUND` van en `errors[]` de VALIDATION_ERROR (400)
-- [ ] T002 [P] Agregar los tokens `balanceGradient`, `amountLarge` y `amountCompact` a `apps/mobile/src/theme/` según docs/design-system.md
+- [X] T002 [P] Agregar los tokens `balanceGradient`, `amountLarge` y `amountCompact` a `apps/mobile/src/theme/` según docs/design-system.md
 
 ---
 
@@ -79,11 +79,11 @@ America/Bogota).
 
 ### App (tramo app)
 
-- [ ] T015 [P] [US1] Textos en español de los códigos nuevos en el mapa de errores de la app (`apps/mobile/src/api/`, contracts/screens.md); `apps/mobile/src/api/movements.ts` y `apps/mobile/src/api/tags.ts` (clientes, tipos y `movementKeys` / `tagKeys`) y `apps/mobile/src/features/movement-cache.ts` (`invalidateMovements`: `['summary']` y `['movements']`; `invalidateTags`: `['tags']` y `['movements']`)
-- [ ] T016 [P] [US1] `apps/mobile/src/features/movement-schema.ts` (validación del formulario con los mismos límites y `tagNameKey` para "ya existe")
-- [ ] T017 [P] [US1] `apps/mobile/src/components/SegmentedControl.tsx` (radiogroup "Tipo de movimiento") y `apps/mobile/src/components/AmountInput.tsx` según docs/design-system.md
-- [ ] T018 [P] [US1] `apps/mobile/src/components/TagPicker.tsx` (chips con `selected`, `hitSlop` a 44, "+ Nueva" que crea en el tipo actual y la elige)
-- [ ] T019 [US1] `apps/mobile/src/components/MovementForm.tsx` y la ruta `apps/mobile/src/app/(app)/movement/new.tsx` (`type`, `preset`; `id` generado al abrir; cambiar de tipo conserva valor, concepto y fecha y quita la etiqueta si no es del tipo; "Guardar" deshabilitado durante el envío; fecha máxima = `today` de `/summary`); registrar la ruta en `apps/mobile/src/app/(app)/_layout.tsx`
+- [X] T015 [P] [US1] Textos en español de los códigos nuevos en el mapa de errores de la app (`apps/mobile/src/api/`, contracts/screens.md); `apps/mobile/src/api/movements.ts` y `apps/mobile/src/api/tags.ts` (clientes, tipos y `movementKeys` / `tagKeys`) y `apps/mobile/src/features/movement-cache.ts` (`invalidateMovements`: `['summary']` y `['movements']`; `invalidateTags`: `['tags']` y `['movements']`)
+- [X] T016 [P] [US1] `apps/mobile/src/features/movement-schema.ts` (validación del formulario con los mismos límites y `tagNameKey` para "ya existe")
+- [X] T017 [P] [US1] `apps/mobile/src/components/SegmentedControl.tsx` (radiogroup "Tipo de movimiento") y `apps/mobile/src/components/AmountInput.tsx` según docs/design-system.md
+- [X] T018 [P] [US1] `apps/mobile/src/components/TagPicker.tsx` (chips con `selected`, `hitSlop` a 44, "+ Nueva" que crea en el tipo actual y la elige)
+- [X] T019 [US1] `apps/mobile/src/components/MovementForm.tsx` y la ruta `apps/mobile/src/app/(app)/movement/new.tsx` (`type`, `preset`; `id` generado al abrir; cambiar de tipo conserva valor, concepto y fecha y quita la etiqueta si no es del tipo; "Guardar" deshabilitado durante el envío; fecha máxima = `today` de `/summary`); registrar la ruta en `apps/mobile/src/app/(app)/_layout.tsx`
 
 ---
 
@@ -104,9 +104,9 @@ America/Bogota).
 
 ### App (tramo app)
 
-- [ ] T024 [P] [US2] `apps/mobile/src/components/BalanceCard.tsx` (degradado `balanceGradient`, botones Gasto e Ingreso a `movement/new`) y `apps/mobile/src/components/MonthSwitcher.tsx`
-- [ ] T025 [P] [US2] Variante compacta en `apps/mobile/src/components/StatTile.tsx` (fila de tres, `amountCompact`, signo con `formatSignedCop`)
-- [ ] T026 [US2] Rehacer `apps/mobile/src/app/(app)/(tabs)/home.tsx`: saludo + BellButton, BalanceCard, MonthSwitcher y StatTiles con `GET /summary` y `GET /movements?month=`; sin carrusel ni recurrentes
+- [X] T024 [P] [US2] `apps/mobile/src/components/BalanceCard.tsx` (degradado `balanceGradient`, botones Gasto e Ingreso a `movement/new`) y `apps/mobile/src/components/MonthSwitcher.tsx`
+- [X] T025 [P] [US2] Variante compacta en `apps/mobile/src/components/StatTile.tsx` (fila de tres, `amountCompact`, signo con `formatSignedCop`)
+- [X] T026 [US2] Rehacer `apps/mobile/src/app/(app)/(tabs)/home.tsx`: saludo + BellButton, BalanceCard, MonthSwitcher y StatTiles con `GET /summary` y `GET /movements?month=`; sin carrusel ni recurrentes
 
 ---
 
@@ -126,9 +126,9 @@ America/Bogota).
 
 ### App (tramo app)
 
-- [ ] T030 [US3] Invitación "Registra tu saldo inicial" en BalanceCard cuando `hasMovements` es false → `movement/new?type=income&preset=initial` (concepto "Saldo inicial", etiqueta Ajuste de ingreso) en `apps/mobile/src/components/BalanceCard.tsx` y `movement/new.tsx`
-- [ ] T031 [P] [US3] `apps/mobile/src/components/TagRow.tsx` y la pantalla `apps/mobile/src/app/(app)/tags/index.tsx` (SegmentedControl, "Del sistema", "En uso", "Renombrar", "Eliminar" con confirmación) y la hoja `apps/mobile/src/app/(app)/tags/[id]/rename.tsx`; entrada "Etiquetas" en `apps/mobile/src/app/(app)/(tabs)/profile.tsx`
-- [ ] T032 [US3] Atajo en `TagPicker.tsx`: mantener presionado un chip propio sin uso ofrece Renombrar / Eliminar, también como `accessibilityActions`
+- [X] T030 [US3] Invitación "Registra tu saldo inicial" en BalanceCard cuando `hasMovements` es false → `movement/new?type=income&preset=initial` (concepto "Saldo inicial", etiqueta Ajuste de ingreso) en `apps/mobile/src/components/BalanceCard.tsx` y `movement/new.tsx`
+- [X] T031 [P] [US3] `apps/mobile/src/components/TagRow.tsx` y la pantalla `apps/mobile/src/app/(app)/tags/index.tsx` (SegmentedControl, "Del sistema", "En uso", "Renombrar", "Eliminar" con confirmación) y la hoja `apps/mobile/src/app/(app)/tags/[id]/rename.tsx`; entrada "Etiquetas" en `apps/mobile/src/app/(app)/(tabs)/profile.tsx`
+- [X] T032 [US3] Atajo en `TagPicker.tsx`: mantener presionado un chip propio sin uso ofrece Renombrar / Eliminar, también como `accessibilityActions`
 
 ---
 
@@ -147,9 +147,9 @@ America/Bogota).
 
 ### App (tramo app)
 
-- [ ] T035 [P] [US4] `apps/mobile/src/components/MovementRow.tsx` (etiqueta, origen, monto con signo y color, lectura accesible) y `apps/mobile/src/components/MovementDayGroup.tsx` (con `groupMovementsByDay`)
-- [ ] T036 [P] [US4] `apps/mobile/src/components/TagFilterChips.tsx` (chip activo `text`, `hitSlop`, `selected`)
-- [ ] T037 [US4] En `home.tsx`: chips; el filtro se pide al API con `GET /movements?month=…&tagId=…` (un `tagId` por cada id del chip; los `totals` siguen sin filtrar); lista agrupada, "Sin movimientos" y vuelta a "Todas" al cambiar a un mes sin la etiqueta activa; `use-refetch-on-app-active` para recalcular "Hoy" / "Ayer" y el límite de fecha si cambia el día con la app abierta
+- [X] T035 [P] [US4] `apps/mobile/src/components/MovementRow.tsx` (etiqueta, origen, monto con signo y color, lectura accesible) y `apps/mobile/src/components/MovementDayGroup.tsx` (con `groupMovementsByDay`)
+- [X] T036 [P] [US4] `apps/mobile/src/components/TagFilterChips.tsx` (chip activo `text`, `hitSlop`, `selected`)
+- [X] T037 [US4] En `home.tsx`: chips; el filtro se pide al API con `GET /movements?month=…&tagId=…` (un `tagId` por cada id del chip; los `totals` siguen sin filtrar); lista agrupada, "Sin movimientos" y vuelta a "Todas" al cambiar a un mes sin la etiqueta activa; `use-refetch-on-app-active` para recalcular "Hoy" / "Ayer" y el límite de fecha si cambia el día con la app abierta
 
 ---
 
@@ -171,8 +171,8 @@ America/Bogota).
 
 ### App (tramo app)
 
-- [ ] T043 [P] [US6] Interruptor "Descontar de mi saldo" (activado por defecto) en `apps/mobile/src/components/PayOccurrenceForm.tsx`; `apps/mobile/src/api/recurring.ts` siempre envía `deductFromBalance` explícito; invalidar también `['movements']`
-- [ ] T044 [P] [US6] En `apps/mobile/src/app/(app)/statement/[id].tsx`: la confirmación de pago pasa a la misma hoja "Marcar pagado" con el interruptor (docs/design-system.md), sin campo de monto; `apps/mobile/src/api/statements.ts` siempre envía `deductFromBalance`; `invalidateCardLedger` en `apps/mobile/src/features/ledger-cache.ts` suma `['movements']`
+- [X] T043 [P] [US6] Interruptor "Descontar de mi saldo" (activado por defecto) en `apps/mobile/src/components/PayOccurrenceForm.tsx`; `apps/mobile/src/api/recurring.ts` siempre envía `deductFromBalance` explícito; invalidar también `['movements']`
+- [X] T044 [P] [US6] En `apps/mobile/src/app/(app)/statement/[id].tsx`: la confirmación de pago pasa a la misma hoja "Marcar pagado" con el interruptor (docs/design-system.md), sin campo de monto; `apps/mobile/src/api/statements.ts` siempre envía `deductFromBalance`; `invalidateCardLedger` en `apps/mobile/src/features/ledger-cache.ts` suma `['movements']`
 
 ---
 
@@ -181,9 +181,9 @@ America/Bogota).
 **Goal**: botón central con hoja, pestaña Tarjetas con lo que salió del inicio, Pagos sin cambios.
 **Independent Test**: desde el botón central llegar a gasto, ingreso y compra con tarjeta; en Tarjetas ver ciclo, Deuda total, extractos y Archivadas.
 
-- [ ] T045 [P] [US7] `apps/mobile/src/app/(app)/register-sheet.tsx` (ActionSheet `formSheet`: Gasto, Ingreso, Compra con tarjeta con la tarjeta de `front-card-store` o EmptyCards, Cancelar) registrada en `apps/mobile/src/app/(app)/_layout.tsx` (tramo app)
-- [ ] T046 [US7] `apps/mobile/src/components/TabBar.tsx` y `apps/mobile/src/app/(app)/(tabs)/register.tsx`: botón central con etiqueta "Registrar" que abre `register-sheet` (tramo app)
-- [ ] T047 [US7] Rehacer `apps/mobile/src/app/(app)/(tabs)/cards.tsx`: título + Agregar, CardCarousel (guarda la tarjeta al frente), CycleSummary con "Deuda total", "Registrar compra" y "Ver extractos" de la tarjeta al frente, "Archivadas (n)" solo si hay (tramo app)
+- [X] T045 [P] [US7] `apps/mobile/src/app/(app)/register-sheet.tsx` (ActionSheet `formSheet`: Gasto, Ingreso, Compra con tarjeta con la tarjeta de `front-card-store` o EmptyCards, Cancelar) registrada en `apps/mobile/src/app/(app)/_layout.tsx` (tramo app)
+- [X] T046 [US7] `apps/mobile/src/components/TabBar.tsx` y `apps/mobile/src/app/(app)/(tabs)/register.tsx`: botón central con etiqueta "Registrar" que abre `register-sheet` (tramo app)
+- [X] T047 [US7] Rehacer `apps/mobile/src/app/(app)/(tabs)/cards.tsx`: título + Agregar, CardCarousel (guarda la tarjeta al frente), CycleSummary con "Deuda total", "Registrar compra" y "Ver extractos" de la tarjeta al frente, "Archivadas (n)" solo si hay (tramo app)
 
 ---
 
@@ -199,7 +199,7 @@ America/Bogota).
 
 ### App (tramo app)
 
-- [ ] T050 [US5] `apps/mobile/src/app/(app)/movement/[id].tsx`: "Editar gasto / ingreso" con MovementForm y "Eliminar" con confirmación; con origen, detalle de solo lectura con "Se creó al marcar pagado …" y enlace a `statement/[id]` u `occurrence/[id]`
+- [X] T050 [US5] `apps/mobile/src/app/(app)/movement/[id].tsx`: "Editar gasto / ingreso" con MovementForm y "Eliminar" con confirmación; con origen, detalle de solo lectura con "Se creó al marcar pagado …" y enlace a `statement/[id]` u `occurrence/[id]`
 
 ---
 
@@ -212,8 +212,8 @@ America/Bogota).
 
 ## Phase 11: Polish & Cross-Cutting
 
-- [ ] T053 [P] Actualizar `docs/mvp-spec.md`: HU-09 y HU-10, sacar el saldo del bolsillo de "Fuera del MVP", tablas `tags` y `movements`, rutas `/movements` y `/tags`, `deductFromBalance` en los pagos y spec 007 en "Orden de specs"
-- [ ] T054 [P] Actualizar `CLAUDE.md` (estado) y `README.md` si cambia algún comando
+- [X] T053 [P] Actualizar `docs/mvp-spec.md`: HU-09 y HU-10, sacar el saldo del bolsillo de "Fuera del MVP", tablas `tags` y `movements`, rutas `/movements` y `/tags`, `deductFromBalance` en los pagos y spec 007 en "Orden de specs"
+- [X] T054 [P] Actualizar `CLAUDE.md` (estado) y `README.md` si cambia algún comando
 - [ ] T055 Revisar en toda la UI nueva el principio IX: solo tokens, signo con color (regla 7), áreas de 44, lectura accesible
 - [ ] T056 `pnpm lint`, `pnpm typecheck`, `pnpm --filter @corte/domain test:cov`, `pnpm --filter api test:e2e` en verde
 - [ ] T057 Validación manual de la app en iOS y Android con quickstart.md B4 (la hace Raúl), incluidos SC-001 (registrar un gasto en menos de 15 s y 4 toques), SC-004 (saldo y resumen actualizados en menos de 1 s) y SC-006 (funciones de tarjetas a 2 toques o menos)

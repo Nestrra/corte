@@ -201,6 +201,7 @@ export const cardColors = {
 } as const;
 export const cardGradient = { start: { x: 0, y: 0 }, end: { x: 1, y: 1 } } as const;
 export const balanceGradient = ['#312E81', '#4F46E5'] as const; // spec 007, con cardGradient
+export const onPrimaryAlpha = { label: 'rgba(255,255,255,0.85)', fill: 'rgba(255,255,255,0.12)', border: 'rgba(255,255,255,0.5)' } as const; // BalanceCard
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, '2xl': 24, '3xl': 32, '4xl': 48 } as const;
 export const radius = { chip: 8, control: 12, panel: 16, card: 24, full: 999 } as const;

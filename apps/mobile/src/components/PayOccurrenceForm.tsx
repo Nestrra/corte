@@ -5,13 +5,14 @@ import { errorText, recurringFieldErrorText } from '../api/errors';
 import { formatCop, parseAmountInput } from '../features/money';
 import { spacing } from '../theme';
 import { Button } from './Button';
+import { DeductSwitch } from './DeductSwitch';
 import { Text } from './Text';
 import { TextField } from './TextField';
 
 /**
  * "Marcar pagado" (spec 005 FR-009; contracts/screens.md → hoja): the amount paid, prefilled with
  * the expected one and editable. Sends `undefined` when it was not changed, so the API keeps the
- * expected amount.
+ * expected amount. Spec 007: "Descontar de mi saldo", on by default, always sent.
  */
 export function PayOccurrenceForm({
   expectedAmount,
@@ -19,13 +20,14 @@ export function PayOccurrenceForm({
   onCancel,
 }: {
   expectedAmount: number;
-  onSubmit: (amount: number | undefined) => Promise<void>;
+  onSubmit: (amount: number | undefined, deductFromBalance: boolean) => Promise<void>;
   onCancel: () => void;
 }) {
   const [text, setText] = useState(formatCop(expectedAmount));
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [deduct, setDeduct] = useState(true);
 
   const submit = async () => {
     const amount = parseAmountInput(text);
@@ -38,7 +40,7 @@ export function PayOccurrenceForm({
     setFormError(null);
     setSubmitting(true);
     try {
-      await onSubmit(amount === expectedAmount ? undefined : amount);
+      await onSubmit(amount === expectedAmount ? undefined : amount, deduct);
     } catch (error) {
       setFormError(errorText(error));
       setSubmitting(false);
@@ -61,6 +63,7 @@ export function PayOccurrenceForm({
         autoFocus
         selectTextOnFocus
       />
+      <DeductSwitch value={deduct} onChange={setDeduct} disabled={submitting} />
       {formError !== null ? (
         <Text color="danger" accessibilityLiveRegion="polite">
           {formError}
