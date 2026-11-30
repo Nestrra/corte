@@ -35,7 +35,7 @@ Monorepo pnpm: `packages/domain` (TS puro, sin I/O, Vitest, cobertura ≥ 95 %),
 - Credenciales de push cargadas en EAS (`googleServicesFile` desde la variable de archivo `GOOGLE_SERVICES_JSON`; `google-services.json` en `.gitignore`; clave FCM V1 y llave APNs). Pasos en el README, "Credenciales de push".
 - Push (spec 006): app en `version` 0.1.0 con development builds de iOS y Android validados (B9). El API corre el job de notificaciones cada 15 minutos y debe ser una sola instancia (`JOBS_ENABLED`, README → "Alertas y recordatorios").
 - Runtime version con política `appVersion` (`fingerprint` fallaba en EAS por el archivo secreto de `GOOGLE_SERVICES_JSON`).
-- En curso: spec 007 movimientos e ingresos (rama `007-movements`, PR #18 en borrador). Dominio, API y app implementados; falta la validación manual B4 en iOS y Android y cerrar el PR. Sin cambios nativos: llega por OTA al runtime 0.1.0, pero el API debe desplegarse antes que la app.
+- En curso: spec 007 movimientos e ingresos (rama `007-movements`, PR #18 en borrador). Dominio, API y app implementados y B4 validado en iOS y Android; falta marcar el PR como listo, el merge y desplegar el API antes de publicar la app por OTA. Sin cambios nativos: llega por OTA al runtime 0.1.0, pero el API debe desplegarse antes que la app.
 - Siguiente: cerrar la 007; primer build de `production` instalado en los teléfonos; luego la publicación en tiendas.
 
 ## Notas prácticas

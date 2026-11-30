@@ -214,9 +214,9 @@ America/Bogota).
 
 - [X] T053 [P] Actualizar `docs/mvp-spec.md`: HU-09 y HU-10, sacar el saldo del bolsillo de "Fuera del MVP", tablas `tags` y `movements`, rutas `/movements` y `/tags`, `deductFromBalance` en los pagos y spec 007 en "Orden de specs"
 - [X] T054 [P] Actualizar `CLAUDE.md` (estado) y `README.md` si cambia algún comando
-- [ ] T055 Revisar en toda la UI nueva el principio IX: solo tokens, signo con color (regla 7), áreas de 44, lectura accesible
-- [ ] T056 `pnpm lint`, `pnpm typecheck`, `pnpm --filter @corte/domain test:cov`, `pnpm --filter api test:e2e` en verde
-- [ ] T057 Validación manual de la app en iOS y Android con quickstart.md B4 (la hace Raúl), incluidos SC-001 (registrar un gasto en menos de 15 s y 4 toques), SC-004 (saldo y resumen actualizados en menos de 1 s) y SC-006 (funciones de tarjetas a 2 toques o menos)
+- [X] T055 Revisar en toda la UI nueva el principio IX: solo tokens, signo con color (regla 7), áreas de 44, lectura accesible
+- [X] T056 `pnpm lint`, `pnpm typecheck`, `pnpm --filter @corte/domain test:cov`, `pnpm --filter api test:e2e` en verde
+- [X] T057 Validación manual de la app en iOS y Android con quickstart.md B4 (la hace Raúl), incluidos SC-001 (registrar un gasto en menos de 15 s y 4 toques), SC-004 (saldo y resumen actualizados en menos de 1 s) y SC-006 (funciones de tarjetas a 2 toques o menos)
 
 ---
 
