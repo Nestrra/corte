@@ -47,7 +47,14 @@ export const updateRecurringSchema = z
 export type UpdateRecurringInput = z.output<typeof updateRecurringSchema>;
 
 /** The real amount is optional; by default it is the expected one. */
-export const payOccurrenceSchema = z.strictObject({ amount: amount.optional() });
+/**
+ * Spec 007 research.md R6: `deductFromBalance` absent means false (apps installed before spec 007
+ * send only `amount`); the new app always sends it.
+ */
+export const payOccurrenceSchema = z.strictObject({
+  amount: amount.optional(),
+  deductFromBalance: z.boolean(typeError('INVALID')).default(false),
+});
 export type PayOccurrenceInput = z.output<typeof payOccurrenceSchema>;
 
 export const monthQuerySchema = z.strictObject({

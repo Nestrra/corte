@@ -116,7 +116,14 @@ function NextPaymentRow({ payment }: { payment: NextPayment | null }) {
  * CycleSummary): next payment, next cutoff and the current cycle against the budget. The header is
  * a polite live region, so screen readers say whose summary it is after each swipe (FR-018).
  */
-export function CycleSummary({ summary }: { summary: CardSummary }) {
+export function CycleSummary({
+  summary,
+  showDebt = false,
+}: {
+  summary: CardSummary;
+  /** Spec 007 (pestaña Tarjetas): "Deuda total" of the card at the foot of the panel. */
+  showDebt?: boolean;
+}) {
   const { card, nextPayment, nextCutoff, cycleBudgetUsage: usage } = summary;
   const over = usage.percent >= BUDGET_DANGER_PERCENT;
   const budgetText = `${usage.percent}% · ${formatCop(usage.amount)} de ${formatCop(card.cycleBudget)}`;
@@ -159,6 +166,16 @@ export function CycleSummary({ summary }: { summary: CardSummary }) {
             </Text>
           ) : null}
         </Row>
+        {showDebt ? (
+          <Row label={`Deuda total: ${formatCop(card.totalDebt)}`}>
+            <View style={styles.line}>
+              <Text color="textSecondary">Deuda total</Text>
+              <Text variant="bodyStrong" style={styles.tabular}>
+                {formatCop(card.totalDebt)}
+              </Text>
+            </View>
+          </Row>
+        ) : null}
       </ListPanel>
     </View>
   );

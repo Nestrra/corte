@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, type ColorToken } from '../theme';
 import { Text } from './Text';
 
 /**
@@ -10,22 +10,33 @@ export function StatTile({
   label,
   amount,
   secondary,
+  compact = false,
+  amountColor = 'text',
 }: {
   label: string;
-  /** Already formatted (formatCop). */
+  /** Already formatted (formatCop, or formatSignedCop in the compact row). */
   amount: string;
   secondary?: string;
+  /** Spec 007: the row of three (Ingresos, Gastos, Diferencia) with `amountCompact`. */
+  compact?: boolean;
+  amountColor?: ColorToken;
 }) {
   return (
     <View
-      style={styles.tile}
+      style={[styles.tile, compact && styles.compact]}
       accessible
       accessibilityLabel={[label, amount, secondary].filter(Boolean).join(', ')}
     >
-      <Text variant="secondary" color="textSecondary">
+      <Text variant={compact ? 'caption' : 'secondary'} color="textSecondary">
         {label}
       </Text>
-      <Text variant="amount" numberOfLines={1} adjustsFontSizeToFit style={styles.tabular}>
+      <Text
+        variant={compact ? 'amountCompact' : 'amount'}
+        color={amountColor}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={styles.tabular}
+      >
         {amount}
       </Text>
       {secondary ? (
@@ -47,5 +58,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  compact: { padding: spacing.md, gap: spacing.xs },
   tabular: { fontVariant: ['tabular-nums'] },
 });

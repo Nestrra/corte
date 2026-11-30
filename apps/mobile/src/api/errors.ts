@@ -17,6 +17,10 @@ export type ApiErrorCode =
   | 'DEVICE_NOT_REGISTERED'
   | 'TEST_RATE_LIMITED'
   | 'PUSH_FAILED'
+  | 'TAG_IN_USE'
+  | 'TAG_SYSTEM'
+  | 'TAG_NAME_TAKEN'
+  | 'MOVEMENT_HAS_ORIGIN'
   | 'UNKNOWN';
 
 export interface FieldError {
@@ -82,6 +86,11 @@ const codeTexts: Partial<Record<ApiErrorCode, string>> = {
   DEVICE_NOT_REGISTERED: 'Activa las notificaciones para recibir la prueba',
   TEST_RATE_LIMITED: 'Espera unos segundos antes de enviar otra prueba',
   PUSH_FAILED: 'No pudimos enviar la notificación. Intenta de nuevo.',
+  // specs/007-movements/contracts/screens.md → Textos de error
+  TAG_IN_USE: 'Esta etiqueta ya tiene movimientos; no se puede cambiar.',
+  TAG_SYSTEM: 'Las etiquetas del sistema no se pueden cambiar.',
+  TAG_NAME_TAKEN: 'Ya existe una etiqueta con ese nombre.',
+  MOVEMENT_HAS_ORIGIN: 'Este gasto se creó al marcar un pago. Para quitarlo, deshaz el pago.',
 };
 
 // specs/003-purchases/contracts/errors.md: the same codes read differently on purchase and
@@ -90,6 +99,8 @@ export const PURCHASE_NOT_FOUND_TEXT = 'No encontramos esa compra';
 export const STATEMENT_NOT_FOUND_TEXT = 'No encontramos ese extracto';
 export const CARD_ARCHIVED_PURCHASES_TEXT = 'Restaura la tarjeta para cambiar sus compras';
 export const RECURRING_NOT_FOUND_TEXT = 'No encontramos ese pago';
+export const MOVEMENT_NOT_FOUND_TEXT = 'No encontramos ese movimiento';
+export const TAG_NOT_FOUND_TEXT = 'No encontramos esa etiqueta';
 
 /** Spanish text for any error thrown by the API client. */
 export function errorText(error: unknown): string {
@@ -188,6 +199,32 @@ const recurringFieldTexts: Record<string, Record<string, string>> = {
   },
 };
 
+// Movement and tag fields (specs/007-movements/contracts/screens.md, data-model.md).
+const movementFieldTexts: Record<string, Record<string, string>> = {
+  amount: {
+    OUT_OF_RANGE: 'Escribe un valor mayor que 0',
+    REQUIRED: 'Escribe un valor mayor que 0',
+  },
+  concept: { REQUIRED: 'Escribe un concepto', TOO_LONG: 'Máximo 60 caracteres' },
+  date: {
+    INVALID: 'Elige una fecha válida',
+    REQUIRED: 'Elige una fecha',
+    FUTURE: 'La fecha no puede ser posterior a hoy.',
+  },
+  tagId: {
+    REQUIRED: 'Elige una etiqueta.',
+    INVALID: 'Elige una etiqueta.',
+    NOT_FOUND: 'Elige una etiqueta.',
+    TYPE_MISMATCH: 'Elige una etiqueta de este tipo.',
+  },
+  name: { REQUIRED: 'Escribe un nombre', TOO_LONG: 'Máximo 20 caracteres' },
+};
+
+/** Spanish text for a movement or tag field error code (spec 007). */
+export function movementFieldErrorText(field: string, code: string): string {
+  return movementFieldTexts[field]?.[code] ?? 'Revisa este campo';
+}
+
 /** Spanish text for a recurring payment field error code (spec 005). */
 export function recurringFieldErrorText(field: string, code: string): string {
   return recurringFieldTexts[field]?.[code] ?? 'Revisa este campo';
@@ -226,6 +263,10 @@ const KNOWN_CODES = new Set<string>([
   'DEVICE_NOT_REGISTERED',
   'TEST_RATE_LIMITED',
   'PUSH_FAILED',
+  'TAG_IN_USE',
+  'TAG_SYSTEM',
+  'TAG_NAME_TAKEN',
+  'MOVEMENT_HAS_ORIGIN',
 ]);
 
 /** Builds an ApiError from any response body, tolerating unexpected shapes. */

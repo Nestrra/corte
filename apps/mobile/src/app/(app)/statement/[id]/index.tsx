@@ -1,27 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { ApiError, errorText, STATEMENT_NOT_FOUND_TEXT } from '../../../api/errors';
+import { ApiError, errorText, STATEMENT_NOT_FOUND_TEXT } from '../../../../api/errors';
 import {
   getStatement,
-  payStatement,
   statementKeys,
   unpayStatement,
   type StatementDetail,
-} from '../../../api/statements';
-import { Button } from '../../../components/Button';
-import { InstallmentRow } from '../../../components/InstallmentRow';
-import { ListPanel } from '../../../components/ListPanel';
-import { QueryError } from '../../../components/QueryError';
-import { Screen } from '../../../components/Screen';
-import { statementAmountText } from '../../../components/StatementRow';
-import { StatusChip } from '../../../components/StatusChip';
-import { Text } from '../../../components/Text';
-import { formatLongDate } from '../../../features/dates';
-import { invalidateCardLedger } from '../../../features/ledger-cache';
-import { formatCop } from '../../../features/money';
-import { useRefetchOnFocus } from '../../../features/use-refetch-on-focus';
-import { colors, layout, radius, spacing } from '../../../theme';
+} from '../../../../api/statements';
+import { Button } from '../../../../components/Button';
+import { InstallmentRow } from '../../../../components/InstallmentRow';
+import { ListPanel } from '../../../../components/ListPanel';
+import { QueryError } from '../../../../components/QueryError';
+import { Screen } from '../../../../components/Screen';
+import { statementAmountText } from '../../../../components/StatementRow';
+import { StatusChip } from '../../../../components/StatusChip';
+import { Text } from '../../../../components/Text';
+import { formatLongDate } from '../../../../features/dates';
+import { invalidateCardLedger } from '../../../../features/ledger-cache';
+import { formatCop } from '../../../../features/money';
+import { useRefetchOnFocus } from '../../../../features/use-refetch-on-focus';
+import { colors, layout, radius, spacing } from '../../../../theme';
 
 function Summary({ statement }: { statement: StatementDetail }) {
   const { paidAt, paidAmount } = statement;
@@ -68,7 +67,10 @@ function Summary({ statement }: { statement: StatementDetail }) {
   );
 }
 
-/** Statement detail (spec 003 US3, US4): installments, pay and undo the payment. */
+/**
+ * Statement detail (spec 003 US3, US4): installments, pay (the "Marcar pagado" sheet, spec 007)
+ * and undo the payment, which also removes the expense it created.
+ */
 export default function StatementScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
@@ -78,7 +80,6 @@ export default function StatementScreen() {
   const refresh = async () => {
     if (detail.data) await invalidateCardLedger(queryClient, detail.data.cardId);
   };
-  const pay = useMutation({ mutationFn: () => payStatement(id), onSuccess: refresh });
   const unpay = useMutation({ mutationFn: () => unpayStatement(id), onSuccess: refresh });
 
   if (detail.isPending) {
@@ -111,18 +112,9 @@ export default function StatementScreen() {
   }
 
   const statement = detail.data;
-  const busy = pay.isPending || unpay.isPending;
-  const mutationError = pay.error ?? unpay.error;
-
-  const confirmPay = () =>
-    Alert.alert(
-      'Marcar como pagado',
-      `Se registrará el pago de ${statementAmountText(statement)} con la fecha de hoy.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Marcar pagado', onPress: () => pay.mutate() },
-      ],
-    );
+  const mutationError = unpay.error;
+  // Spec 007: the "Marcar pagado" sheet with "Descontar de mi saldo" (statement/[id]/pay).
+  const openPay = () => router.push({ pathname: '/statement/[id]/pay', params: { id } });
   const confirmUnpay = () =>
     Alert.alert('Deshacer pago', 'El extracto vuelve al estado que le corresponde por fechas.', [
       { text: 'Cancelar', style: 'cancel' },
@@ -156,14 +148,13 @@ export default function StatementScreen() {
       ) : null}
 
       {statement.status === 'due' || statement.status === 'overdue' ? (
-        <Button label="Marcar como pagado" onPress={confirmPay} loading={pay.isPending} />
+        <Button label="Marcar como pagado" onPress={openPay} />
       ) : statement.status === 'paid' ? (
         <Button
           label="Deshacer pago"
           variant="secondary"
           onPress={confirmUnpay}
           loading={unpay.isPending}
-          disabled={busy}
         />
       ) : (
         <View style={styles.hint}>

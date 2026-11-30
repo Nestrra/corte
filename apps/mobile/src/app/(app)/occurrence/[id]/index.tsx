@@ -10,6 +10,7 @@ import { StatusChip } from '../../../../components/StatusChip';
 import { Text } from '../../../../components/Text';
 import { formatLongDate } from '../../../../features/dates';
 import { formatCop } from '../../../../features/money';
+import { invalidateMovements } from '../../../../features/movement-cache';
 import { invalidateRecurring } from '../../../../features/recurring-cache';
 import { useRefetchOnAppActive } from '../../../../features/use-refetch-on-app-active';
 import { useRefetchOnFocus } from '../../../../features/use-refetch-on-focus';
@@ -31,7 +32,9 @@ export default function OccurrenceScreen() {
   useRefetchOnAppActive(detail.refetch);
   const unpay = useMutation({
     mutationFn: () => unpayOccurrence(id),
-    onSuccess: () => invalidateRecurring(queryClient),
+    // Spec 007 FR-018: undoing also removes the expense the payment created.
+    onSuccess: () =>
+      Promise.all([invalidateRecurring(queryClient), invalidateMovements(queryClient)]),
   });
 
   if (detail.isPending) {

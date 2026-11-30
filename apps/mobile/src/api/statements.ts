@@ -49,8 +49,12 @@ export function getStatement(id: string): Promise<StatementDetail> {
   return apiFetch<StatementDetail>(`/statements/${encodeURIComponent(id)}`);
 }
 
-export function payStatement(id: string): Promise<Statement> {
-  return apiFetch<Statement>(`/statements/${encodeURIComponent(id)}/payment`, { method: 'POST' });
+/** Spec 007 FR-017: the app always sends the switch value (absent means false on the API). */
+export function payStatement(id: string, deductFromBalance: boolean): Promise<Statement> {
+  return apiFetch<Statement>(`/statements/${encodeURIComponent(id)}/payment`, {
+    method: 'POST',
+    body: { deductFromBalance },
+  });
 }
 
 export function unpayStatement(id: string): Promise<Statement> {

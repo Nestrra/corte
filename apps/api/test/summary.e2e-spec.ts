@@ -7,6 +7,8 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import {
+  createMovement,
+  tagId,
   bearer,
   createCard,
   createPurchase,
@@ -248,6 +250,50 @@ describe('Home summary (e2e)', () => {
       const later = await http().get('/api/v1/summary').set(bearer(other.accessToken)).expect(200);
       expect(later.body).toMatchObject({ cards: [], recurring: { hasPayments: true, items: [] } });
       expect(later.body.recurring.totals).toEqual({ total: 0, paid: 0, remaining: 0 });
+    });
+  });
+
+  describe('spec 007: balance and month totals (research.md R9)', () => {
+    it('adds balance, hasMovements and month while keeping today, cards and recurring', async () => {
+      const empty = await summary();
+      expect(Object.keys(empty).sort()).toEqual(
+        ['balance', 'cards', 'hasMovements', 'month', 'recurring', 'today'].sort(),
+      );
+      expect(empty).toMatchObject({
+        today: '2026-11-23',
+        balance: 0,
+        hasMovements: false,
+        month: { month: '2026-11', totals: { income: 0, expense: 0, difference: 0 } },
+      });
+      expect(empty.cards).toHaveLength(1);
+
+      const salary = await tagId(app, token, 'income', 'Salario');
+      await createMovement(app, token, {
+        type: 'income',
+        amount: 3_500_000,
+        concept: 'Salario',
+        date: '2026-11-20',
+        tagId: salary,
+      });
+      await createMovement(app, token, {
+        type: 'income',
+        amount: 100_000,
+        concept: 'Bono',
+        date: '2026-10-31',
+        tagId: salary,
+      });
+
+      const after = await summary();
+      expect(after).toMatchObject({
+        balance: 3_600_000,
+        hasMovements: true,
+        month: {
+          month: '2026-11',
+          totals: { income: 3_500_000, expense: 0, difference: 3_500_000 },
+        },
+      });
+      expect(after.cards).toEqual(empty.cards);
+      expect(after.recurring).toEqual(empty.recurring);
     });
   });
 });

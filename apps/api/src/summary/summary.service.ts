@@ -11,6 +11,7 @@ import { toNumberAmount, type PublicCard } from '../cards/card.mapper';
 import { CardsService } from '../cards/cards.service';
 import { fromDbDate, toDbDate } from '../common/iso-date';
 import { LedgerService } from '../ledger/ledger.service';
+import { MovementsService, type BalanceSummary } from '../movements/movements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MonthView } from '../recurring/recurring.mapper';
 import { RecurringService } from '../recurring/recurring.service';
@@ -40,6 +41,12 @@ export interface Summary {
   cards: CardSummary[];
   /** Spec 005 (research.md R9): the recurring payments of the current month. */
   recurring: MonthView;
+  /** Spec 007 (research.md R9): available balance; may be negative. */
+  balance: BalanceSummary['balance'];
+  /** Spec 007 FR-007: false → the "Registra tu saldo inicial" invitation. */
+  hasMovements: boolean;
+  /** Spec 007: totals of the current month, without adjustments. */
+  month: BalanceSummary['month'];
 }
 
 /**
@@ -57,6 +64,7 @@ export class SummaryService {
     private readonly ledger: LedgerService,
     private readonly cards: CardsService,
     private readonly recurring: RecurringService,
+    private readonly movements: MovementsService,
   ) {}
 
   async get(userId: string): Promise<Summary> {
@@ -64,7 +72,12 @@ export class SummaryService {
       this.ledger.todayFor(userId),
       this.recurring.currentMonthView(userId),
     ]);
-    return { today, cards: await this.cardSummaries(userId, today), recurring };
+    const [cards, balance] = await Promise.all([
+      this.cardSummaries(userId, today),
+      this.movements.balanceSummary(userId, today),
+    ]);
+    // Spec 007 R9: `cards` and `recurring` stay for the apps installed before spec 007.
+    return { today, cards, recurring, ...balance };
   }
 
   private async cardSummaries(userId: string, today: IsoDate): Promise<CardSummary[]> {

@@ -8,12 +8,14 @@ import { BackgroundTasksModule } from './common/background-tasks';
 import { ClockModule } from './common/clock';
 import { validateEnv } from './config/env.schema';
 import { HealthModule } from './health/health.module';
+import { MovementsModule } from './movements/movements.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PurchasesModule } from './purchases/purchases.module';
 import { RecurringModule } from './recurring/recurring.module';
 import { StatementsModule } from './statements/statements.module';
 import { SummaryModule } from './summary/summary.module';
+import { TagsModule } from './tags/tags.module';
 import { UsersModule } from './users/users.module';
 
 @Module({})
@@ -49,6 +51,8 @@ export class AppModule {
         RecurringModule,
         StatementsModule,
         SummaryModule,
+        TagsModule,
+        MovementsModule,
         NotificationsModule,
       ],
     };

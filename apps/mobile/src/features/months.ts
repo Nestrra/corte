@@ -14,6 +14,13 @@ export function monthLabel(month: MonthKey): string {
   return `${MONTH_NAMES[number - 1]} de ${year}`;
 }
 
+/** '2026-11' → "Noviembre 2026" (spec 007 MonthSwitcher). */
+export function monthTitle(month: MonthKey): string {
+  const { year, month: number } = parseMonth(month);
+  const name = MONTH_NAMES[number - 1] ?? '';
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`;
+}
+
 /** '2026-11' → "noviembre" (home section "Pagos de noviembre"). */
 export function monthName(month: MonthKey): string {
   return MONTH_NAMES[parseMonth(month).month - 1] ?? '';

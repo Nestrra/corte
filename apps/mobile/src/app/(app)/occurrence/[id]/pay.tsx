@@ -5,6 +5,7 @@ import { getOccurrence, payOccurrence, recurringKeys } from '../../../../api/rec
 import { PayOccurrenceForm } from '../../../../components/PayOccurrenceForm';
 import { QueryError } from '../../../../components/QueryError';
 import { Text } from '../../../../components/Text';
+import { invalidateMovements } from '../../../../features/movement-cache';
 import { invalidateRecurring } from '../../../../features/recurring-cache';
 import { colors, layout, spacing } from '../../../../theme';
 
@@ -41,9 +42,12 @@ export default function PayOccurrenceSheet() {
           </Text>
           <PayOccurrenceForm
             expectedAmount={detail.data.expectedAmount}
-            onSubmit={async (amount) => {
-              await payOccurrence(id, amount);
-              await invalidateRecurring(queryClient);
+            onSubmit={async (amount, deductFromBalance) => {
+              await payOccurrence(id, amount, deductFromBalance);
+              await Promise.all([
+                invalidateRecurring(queryClient),
+                invalidateMovements(queryClient),
+              ]);
               router.back();
             }}
             onCancel={() => router.back()}

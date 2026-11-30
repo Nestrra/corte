@@ -126,10 +126,15 @@ export function getOccurrence(id: string): Promise<Occurrence> {
 }
 
 /** Without `amount`, the real amount is the expected one. */
-export function payOccurrence(id: string, amount?: number): Promise<Occurrence> {
+/** Spec 007 FR-016: the app always sends the switch value (absent means false on the API). */
+export function payOccurrence(
+  id: string,
+  amount: number | undefined,
+  deductFromBalance: boolean,
+): Promise<Occurrence> {
   return apiFetch<Occurrence>(`/occurrences/${encodeURIComponent(id)}/payment`, {
     method: 'POST',
-    body: amount === undefined ? {} : { amount },
+    body: amount === undefined ? { deductFromBalance } : { amount, deductFromBalance },
   });
 }
 

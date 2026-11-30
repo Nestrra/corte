@@ -4,7 +4,6 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, interaction, layout, radius, spacing } from '../theme';
-import { useFrontCardStore } from '../features/front-card-store';
 import { Text } from './Text';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -22,23 +21,17 @@ const ICON_SIZE = 24;
 export const REGISTER_ROUTE = 'register';
 
 /**
- * Center "Registrar compra" button (docs/design-system.md → TabBar): a `primary` circle of 56
- * with the `add` icon in `onPrimary` (6.29:1). It opens the register screen over the current tab
- * with the card in front of the home preselected; it never becomes the selected tab.
+ * Center "Registrar" button (docs/design-system.md → TabBar): a `primary` circle of 56 with the
+ * `add` icon in `onPrimary` (6.29:1). Since spec 007 it opens the sheet with Gasto, Ingreso and
+ * Compra con tarjeta over the current tab; it never becomes the selected tab.
  */
 function RegisterButton() {
-  const frontCardId = useFrontCardStore((state) => state.frontCardId);
   return (
     <View style={styles.tab}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Registrar compra"
-        onPress={() =>
-          router.push({
-            pathname: '/purchase/new',
-            params: frontCardId === null ? {} : { cardId: frontCardId },
-          })
-        }
+        accessibilityLabel="Registrar"
+        onPress={() => router.push('/register-sheet')}
         style={({ pressed }) => [styles.center, pressed && styles.pressed]}
       >
         <Ionicons name="add" size={ICON_SIZE} color={colors.onPrimary} />
@@ -49,7 +42,7 @@ function RegisterButton() {
 
 /**
  * Bottom tab bar from docs/design-system.md (contracts/screens.md → TabBar): Inicio, Tarjetas,
- * the center "Registrar compra" button and Perfil (Pagos arrives in spec 006). `surface`
+ * the center "Registrar" button, Pagos and Perfil. `surface`
  * background with a `border` top line; the active tab uses `primary` and the 600 weight
  * (`tabActive`), so it is told apart by more than color. Each tab is at least 44 × 44.
  */

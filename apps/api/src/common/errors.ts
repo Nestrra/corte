@@ -18,7 +18,11 @@ export type ErrorCode =
   | 'RECURRING_DELETED'
   | 'DEVICE_NOT_REGISTERED'
   | 'TEST_RATE_LIMITED'
-  | 'PUSH_FAILED';
+  | 'PUSH_FAILED'
+  | 'TAG_IN_USE'
+  | 'TAG_SYSTEM'
+  | 'TAG_NAME_TAKEN'
+  | 'MOVEMENT_HAS_ORIGIN';
 
 export interface FieldError {
   field: string;
@@ -124,5 +128,25 @@ export const AppErrors = {
       HttpStatus.BAD_GATEWAY,
       'PUSH_FAILED',
       'The push service rejected the message',
+    ),
+  tagInUse: () =>
+    new AppException(
+      HttpStatus.CONFLICT,
+      'TAG_IN_USE',
+      'The tag has movements; it cannot be renamed or deleted',
+    ),
+  tagSystem: () =>
+    new AppException(HttpStatus.CONFLICT, 'TAG_SYSTEM', 'System tags cannot be renamed or deleted'),
+  tagNameTaken: () =>
+    new AppException(
+      HttpStatus.CONFLICT,
+      'TAG_NAME_TAKEN',
+      'Another tag of this type already has that name',
+    ),
+  movementHasOrigin: () =>
+    new AppException(
+      HttpStatus.CONFLICT,
+      'MOVEMENT_HAS_ORIGIN',
+      'This expense was created by a payment; undo the payment to remove it',
     ),
 };

@@ -1,4 +1,6 @@
-import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { payStatementSchema, type PayStatementInput } from './statements.schemas';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators';
 import type { RequestUser } from '../auth/jwt-auth.guard';
@@ -24,8 +26,12 @@ export class StatementsController {
 
   @Post('statements/:id/payment')
   @HttpCode(HttpStatus.OK)
-  pay(@CurrentUser() user: RequestUser, @Param('id') id: string): Promise<PublicStatement> {
-    return this.statements.pay(user.id, id);
+  pay(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(payStatementSchema)) body: PayStatementInput,
+  ): Promise<PublicStatement> {
+    return this.statements.pay(user.id, id, body);
   }
 
   @Delete('statements/:id/payment')

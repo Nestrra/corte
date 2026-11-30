@@ -49,7 +49,41 @@ export default function AppLayout() {
         <Stack.Screen name="purchase/new" options={{ title: 'Registrar compra' }} />
         <Stack.Screen name="purchase/[id]/index" options={{ title: 'Compra' }} />
         <Stack.Screen name="purchase/[id]/edit" options={{ title: 'Editar compra' }} />
-        <Stack.Screen name="statement/[id]" options={{ title: 'Extracto' }} />
+        <Stack.Screen name="statement/[id]/index" options={{ title: 'Extracto' }} />
+        <Stack.Screen
+          name="statement/[id]/pay"
+          options={{
+            title: 'Marcar pagado',
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.6, 1],
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        {/* Spec 007: movements, the center button's sheet and the tags. */}
+        <Stack.Screen name="movement/new" options={{ title: 'Nuevo gasto' }} />
+        <Stack.Screen name="movement/[id]" options={{ title: 'Movimiento' }} />
+        <Stack.Screen
+          name="register-sheet"
+          options={{
+            headerShown: false,
+            presentation: 'formSheet',
+            sheetAllowedDetents: 'fitToContents',
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: colors.surface },
+          }}
+        />
+        <Stack.Screen name="tags/index" options={{ title: 'Etiquetas' }} />
+        <Stack.Screen
+          name="tags/[id]/rename"
+          options={{
+            title: 'Renombrar etiqueta',
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.5, 1],
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        />
         <Stack.Screen name="recurring/index" options={{ title: 'Mis pagos' }} />
         <Stack.Screen name="recurring/new" options={{ title: 'Nuevo pago' }} />
         <Stack.Screen name="recurring/[id]/index" options={{ title: 'Pago' }} />

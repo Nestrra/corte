@@ -8,6 +8,7 @@ export * from './calendar';
 export * from './card-rules';
 export * from './cycles';
 export * from './installments';
+export * from './movements';
 export * from './notifications';
 export * from './purchase-rules';
 export * from './rates';

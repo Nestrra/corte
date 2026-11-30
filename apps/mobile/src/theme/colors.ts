@@ -67,5 +67,18 @@ export const cardColors = {
 /** Direction of the card gradient: top left → bottom right. */
 export const cardGradient = { start: { x: 0, y: 0 }, end: { x: 1, y: 1 } } as const;
 
+/**
+ * BalanceCard (spec 007, docs/design-system.md → Degradado del saldo), drawn with `cardGradient`.
+ * `onPrimary` text: 11.42 on the dark end, 6.29 on the light end; the label at 85% reaches 5.00.
+ */
+export const balanceGradient = ['#312E81', '#4F46E5'] as const;
+
+/** Translucent `onPrimary` layers of BalanceCard (label 85%, Ingreso button fill 12% and border 50%). */
+export const onPrimaryAlpha = {
+  label: 'rgba(255,255,255,0.85)',
+  fill: 'rgba(255,255,255,0.12)',
+  border: 'rgba(255,255,255,0.5)',
+} as const;
+
 export type ColorToken = keyof typeof colors;
 export type CardColorKey = keyof typeof cardColors;
